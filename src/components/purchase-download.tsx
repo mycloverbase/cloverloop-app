@@ -7,6 +7,8 @@ import { useCallback, useEffect, useRef, useSyncExternalStore, useState, type Re
 
 type Ticket = {
   orderId: string;
+  /** Present on links from cart orders: identifies the purchased product. */
+  entitlementId?: string;
   expiresAt: number;
   signature: string;
 };
@@ -25,7 +27,10 @@ function getTicketSnapshot(): Ticket | null {
   const orderId = fragment.get("orderId") ?? "";
   const expiresAt = Number(fragment.get("expiresAt"));
   const signature = fragment.get("signature") ?? "";
+  const entitlementId = fragment.get("entitlementId");
   if (
+    (entitlementId !== null &&
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(entitlementId)) ||
     !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(orderId) ||
     !Number.isSafeInteger(expiresAt) ||
     expiresAt <= Math.floor(Date.now() / 1000) ||
@@ -34,7 +39,9 @@ function getTicketSnapshot(): Ticket | null {
     window.__cloverloopPurchaseTicket = null;
     return null;
   }
-  const ticket = { orderId, expiresAt, signature };
+  const ticket: Ticket = entitlementId
+    ? { orderId, entitlementId, expiresAt, signature }
+    : { orderId, expiresAt, signature };
   window.__cloverloopPurchaseTicket = ticket;
   return ticket;
 }

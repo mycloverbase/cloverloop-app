@@ -18,9 +18,11 @@ function productGroups(products: StorefrontProductDisplay[]) {
 export function ProductCatalog({
   products,
   storefrontUsername,
+  cartStorefront = null,
 }: {
   products: StorefrontProductDisplay[];
   storefrontUsername: string;
+  cartStorefront?: { username: string; name: string } | null;
 }) {
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [selectedSubcategory, setSelectedSubcategory] = useState("all");
@@ -123,6 +125,7 @@ export function ProductCatalog({
               key={product.id}
               product={product}
               storefrontUsername={storefrontUsername}
+              cartStorefront={cartStorefront}
             />
           ))}
         </div>

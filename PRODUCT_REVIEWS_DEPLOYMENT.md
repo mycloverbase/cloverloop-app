@@ -24,7 +24,7 @@ admin-only.
 - **Order state:** only `razorpay_checkout_orders.order_status = 'paid'` counts. Payment is confirmed by the existing verified Razorpay webhook and verification lifecycle; a checkout redirect never counts.
 - **Refunds:** an order is ineligible once a processed refund covers its full amount. Partial refunds remain eligible, because the existing refund lifecycle doesn't revoke the buyer's download access.
   - Known limitation: Razorpay refund events store the latest refund amount, not a running total. Several partial refunds that add up to the full amount are only caught if a single refund covers the whole order.
-- **One invitation per order:** each order contains one product, so this is one invitation per product purchased. A unique key on `order_id` prevents duplicate invitations.
+- **One invitation per purchased product:** a cart order with several products gets one invitation per product (unique on `(order_id, product_id)` and `order_item_id`, added by the cart migration `20261129120000_cart_checkout_orders.sql`).
 - **One review per buyer per product:** buyers are identified by the SHA-256 hash of their lower-cased email.
   - If the buyer has already reviewed the product from an earlier purchase, later invitations are skipped (`already_reviewed`).
   - Those later links show "already reviewed".

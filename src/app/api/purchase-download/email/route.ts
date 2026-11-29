@@ -1,10 +1,14 @@
 import { NextResponse } from "next/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
-import { verifyPurchaseDownloadTicket } from "@/lib/razorpay/purchase-email";
+import {
+  verifyEntitlementDownloadTicket,
+  verifyPurchaseDownloadTicket,
+} from "@/lib/razorpay/purchase-email";
 
 export const runtime = "nodejs";
 
 type PurchaseEntitlement = {
+  id?: string;
   order_id: string;
   creator_id: string;
   storefront_id: string;
@@ -14,6 +18,8 @@ type PurchaseEntitlement = {
   download_count: number;
   max_downloads: number;
 };
+
+const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function jsonResponse(body: Record<string, unknown>, status = 200) {
   return NextResponse.json(body, {
@@ -41,24 +47,35 @@ export async function POST(request: Request) {
     return jsonResponse({ error: "Invalid download request." }, 400);
   }
 
-  const orderId = body.orderId;
-  const expiresAt = body.expiresAt;
-  const signature = body.signature;
-  if (
-    typeof orderId !== "string" ||
-    typeof expiresAt !== "number" ||
-    typeof signature !== "string" ||
-    !verifyPurchaseDownloadTicket(orderId, expiresAt, signature)
-  ) {
+  const { orderId, expiresAt, signature, entitlementId } = body;
+  if (typeof orderId !== "string" || typeof expiresAt !== "number" || typeof signature !== "string") {
+    return jsonResponse({ error: "This download link is invalid or expired." }, 400);
+  }
+  // Links from multi-product emails identify the purchased product (entitlement). Links sent
+  // before carts existed only identify the order and keep working for single-product orders.
+  const perProductLink = entitlementId !== undefined;
+  if (perProductLink) {
+    if (
+      typeof entitlementId !== "string" ||
+      !uuidPattern.test(entitlementId) ||
+      !verifyEntitlementDownloadTicket(orderId, entitlementId, expiresAt, signature)
+    ) {
+      return jsonResponse({ error: "This download link is invalid or expired." }, 400);
+    }
+  } else if (!verifyPurchaseDownloadTicket(orderId, expiresAt, signature)) {
     return jsonResponse({ error: "This download link is invalid or expired." }, 400);
   }
 
-  const { data: entitlementData, error: entitlementError } = await admin
+  let entitlementQuery = admin
     .from("product_purchase_entitlements")
-    .select("order_id,creator_id,storefront_id,product_id,expires_at,status,download_count,max_downloads")
-    .eq("order_id", orderId)
-    .maybeSingle();
+    .select("id,order_id,creator_id,storefront_id,product_id,expires_at,status,download_count,max_downloads")
+    .eq("order_id", orderId);
+  if (perProductLink) entitlementQuery = entitlementQuery.eq("id", entitlementId as string);
+  const { data: entitlementData, error: entitlementError } = await entitlementQuery.maybeSingle();
   if (entitlementError) {
+    if (entitlementError.code === "PGRST116") {
+      return jsonResponse({ error: "Use the download links from your most recent purchase email." }, 404);
+    }
     console.error("Email purchase entitlement could not be loaded.");
     return jsonResponse({ error: "Download is temporarily unavailable." }, 503);
   }
@@ -75,13 +92,13 @@ export async function POST(request: Request) {
     return jsonResponse({ error: "This download link is expired or has reached its limit." }, 410);
   }
 
-  const { data: order, error: orderError } = await admin
+  let orderQuery = admin
     .from("razorpay_checkout_orders")
     .select("order_status,fulfillment_status")
     .eq("id", entitlement.order_id)
-    .eq("creator_id", entitlement.creator_id)
-    .eq("product_id", entitlement.product_id)
-    .maybeSingle();
+    .eq("creator_id", entitlement.creator_id);
+  if (!perProductLink) orderQuery = orderQuery.eq("product_id", entitlement.product_id);
+  const { data: order, error: orderError } = await orderQuery.maybeSingle();
   if (orderError) {
     console.error("Email purchase order could not be loaded.");
     return jsonResponse({ error: "Download is temporarily unavailable." }, 503);
@@ -133,10 +150,12 @@ export async function POST(request: Request) {
     return jsonResponse({ error: "Unable to prepare the download. Please retry." }, 503);
   }
 
-  const { error: recordError } = await admin.rpc(
-    "record_paid_product_download_by_order",
-    { p_order_id: entitlement.order_id },
-  );
+  const { error: recordError } = perProductLink
+    ? await admin.rpc("record_paid_product_download_by_entitlement", {
+        p_order_id: entitlement.order_id,
+        p_entitlement_id: entitlementId,
+      })
+    : await admin.rpc("record_paid_product_download_by_order", { p_order_id: entitlement.order_id });
   if (recordError) {
     if (recordError.message.includes("purchase_download_not_available")) {
       return jsonResponse({ error: "This download link is expired or has reached its limit." }, 410);

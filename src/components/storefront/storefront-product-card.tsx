@@ -1,17 +1,25 @@
 import Image from "next/image";
 import Link from "next/link";
+import { AddToCartButton } from "@/components/cart/add-to-cart-button";
+import { discountPercent, formatInr } from "@/lib/cart/cart";
 import type { StorefrontProductDisplay } from "@/lib/storefront/types";
+import "@/components/cart/cart.css";
 
 export function StorefrontProductCard({
   product,
   storefrontUsername,
+  cartStorefront,
 }: {
   product: StorefrontProductDisplay;
   storefrontUsername?: string;
+  /** When set, paid products show an Add to cart button for this storefront. */
+  cartStorefront?: { username: string; name: string } | null;
 }) {
-  const price = product.isFree
-    ? "No cost"
-    : new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(product.pricePaise / 100);
+  const price = product.isFree ? "No cost" : formatInr(product.pricePaise);
+  const discount = product.isFree ? null : discountPercent(product.pricePaise, product.compareAtPricePaise);
+  const productUrl = storefrontUsername
+    ? `/${encodeURIComponent(storefrontUsername)}/product/${product.id}`
+    : null;
   const cardContent = (
     <>
       {product.coverImageUrl ? (
@@ -32,11 +40,31 @@ export function StorefrontProductCard({
             {product.category}{product.subcategory ? ` · ${product.subcategory}` : ""}
           </span>
         ) : null}
-        <h3>{product.name}</h3>
+        <h3>
+          {productUrl ? (
+            // Stretched link: covers the whole card, while the cart button stays a separate control.
+            <Link className="storefront-product-link" href={productUrl}>{product.name}</Link>
+          ) : (
+            product.name
+          )}
+        </h3>
         <p>{product.description}</p>
         <div className="storefront-product-price-row">
-          <strong>{price}</strong>
-          <span>{product.isFree ? "Lead Magnet" : "Digital product"}</span>
+          {discount ? (
+            <div className="storefront-product-pricing">
+              <strong>{price}</strong>
+              <s aria-label={`Original price ${formatInr(product.compareAtPricePaise ?? 0)}`}>
+                {formatInr(product.compareAtPricePaise ?? 0)}
+              </s>
+            </div>
+          ) : (
+            <strong>{price}</strong>
+          )}
+          {discount ? (
+            <span className="storefront-product-discount">{discount}% off</span>
+          ) : (
+            <span>{product.isFree ? "Lead Magnet" : "Digital product"}</span>
+          )}
         </div>
         {!storefrontUsername ? (
           product.isFree ? (
@@ -53,15 +81,23 @@ export function StorefrontProductCard({
     </>
   );
 
-  if (storefrontUsername) {
+  if (productUrl) {
     return (
-      <Link
-        className="storefront-product-card"
-        href={`/${encodeURIComponent(storefrontUsername)}/product/${product.id}`}
-        id={`product-${product.id}`}
-      >
+      <article className="storefront-product-card is-linked" id={`product-${product.id}`}>
         {cardContent}
-      </Link>
+        {cartStorefront && !product.isFree ? (
+          <AddToCartButton
+            storefront={cartStorefront}
+            item={{
+              productId: product.id,
+              name: product.name,
+              pricePaise: product.pricePaise,
+              compareAtPricePaise: discount ? product.compareAtPricePaise ?? null : null,
+              coverImageUrl: product.coverImageUrl,
+            }}
+          />
+        ) : null}
+      </article>
     );
   }
 

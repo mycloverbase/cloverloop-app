@@ -27,6 +27,7 @@ import {
   deleteProductAction,
   prepareProductFileUploadAction,
   saveProductAction,
+  setProductCompareAtPriceAction,
 } from "@/app/dashboard/products/actions";
 import { ImageCropUploader } from "@/components/storefront/image-crop-uploader";
 import { StorefrontProductCard } from "@/components/storefront/storefront-product-card";
@@ -50,6 +51,7 @@ type ProductForm = {
   isFree: boolean;
   productType: ProductTypeOption;
   price: string;
+  compareAtPrice: string;
   isActive: boolean;
   fileName: string | null;
   fileSize: number | null;
@@ -62,7 +64,7 @@ type ProductForm = {
 };
 
 type ProductTypeOption = "digital" | "course" | "subscription" | "session";
-type ProductField = "name" | "description" | "category" | "subcategory" | "price" | "file";
+type ProductField = "name" | "description" | "category" | "subcategory" | "price" | "compareAtPrice" | "file";
 const CUSTOM_SUBCATEGORY = "__add_custom_subcategory__";
 
 const productTypes: {
@@ -107,6 +109,7 @@ function blankForm(): ProductForm {
     isFree: false,
     productType: "digital",
     price: "",
+    compareAtPrice: "",
     isActive: false,
     fileName: null,
     fileSize: null,
@@ -132,6 +135,7 @@ function formFromProduct(product: CreatorStorefrontProduct): ProductForm {
     isFree: product.isFree,
     productType: "digital",
     price: product.isFree ? "" : (product.pricePaise / 100).toFixed(2),
+    compareAtPrice: product.compareAtPricePaise ? (product.compareAtPricePaise / 100).toFixed(2) : "",
     isActive: product.isActive,
     fileName: product.fileName,
     fileSize: product.fileSize,
@@ -275,6 +279,7 @@ export function ProductManager({
       if ("category" in update) delete next.category;
       if ("subcategory" in update) delete next.subcategory;
       if ("price" in update || "isFree" in update) delete next.price;
+      if ("compareAtPrice" in update || "price" in update || "isFree" in update) delete next.compareAtPrice;
       if ("file" in update) delete next.file;
       return next;
     });
@@ -329,6 +334,11 @@ export function ProductManager({
     const pricePaise = form.isFree ? 0 : parsePrice(form.price);
     if (!form.isFree && pricePaise === null) {
       rejectForm("Enter a valid selling price in INR, greater than ₹0 with up to two decimal places.", "price");
+      return;
+    }
+    const compareAtPricePaise = form.isFree || !form.compareAtPrice.trim() ? null : parsePrice(form.compareAtPrice);
+    if (!form.isFree && form.compareAtPrice.trim() && (compareAtPricePaise === null || compareAtPricePaise <= (pricePaise ?? 0))) {
+      rejectForm("The original price must be higher than the selling price, or left empty.", "compareAtPrice");
       return;
     }
     if (
@@ -399,6 +409,11 @@ export function ProductManager({
         rejectForm(result.message);
         return;
       }
+      const compareAtResult = await setProductCompareAtPriceAction(productId, compareAtPricePaise);
+      if (!compareAtResult.ok) {
+        rejectForm(compareAtResult.message, "compareAtPrice");
+        return;
+      }
       const now = new Date().toISOString();
       const saved: CreatorStorefrontProduct = {
         id: productId,
@@ -410,6 +425,7 @@ export function ProductManager({
         productType: "digital",
         isFree: input.isFree,
         pricePaise: input.pricePaise,
+        compareAtPricePaise,
         coverImagePath: form.coverImagePath,
         coverImageUrl: form.coverImageUrl,
         isActive: input.isActive,
@@ -802,6 +818,28 @@ export function ProductManager({
                   aria-describedby={fieldErrors.price ? "product-price-error" : undefined}
                 />
                 {fieldErrors.price ? <small id="product-price-error" className="product-field-error">{fieldErrors.price}</small> : null}
+              </label>
+            ) : null}
+            {!form.isFree ? (
+              <label className="dashboard-field product-price-field">
+                <span>Original price (INR) <em>Optional</em></span>
+                <input
+                  type="number"
+                  min="0.01"
+                  step="0.01"
+                  inputMode="decimal"
+                  value={form.compareAtPrice}
+                  onChange={(event) => patchForm({ compareAtPrice: event.target.value })}
+                  disabled={busy}
+                  data-product-field="compareAtPrice"
+                  aria-invalid={Boolean(fieldErrors.compareAtPrice)}
+                  aria-describedby={fieldErrors.compareAtPrice ? "product-compare-price-error" : "product-compare-price-hint"}
+                />
+                {fieldErrors.compareAtPrice ? (
+                  <small id="product-compare-price-error" className="product-field-error">{fieldErrors.compareAtPrice}</small>
+                ) : (
+                  <small id="product-compare-price-hint">Shown struck through to highlight a discount. Buyers always pay the selling price.</small>
+                )}
               </label>
             ) : (
               <p className="product-manager-note">Lead Magnets are delivered through customer email claims.</p>

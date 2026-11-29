@@ -1,7 +1,16 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
-import { PublicStorefrontHeader, StorefrontFooter, type StorefrontView } from "@/components/storefront/public-storefront";
+import {
+  PublicStorefrontHeader,
+  StorefrontFooter,
+  type StorefrontCommerce,
+  type StorefrontView,
+} from "@/components/storefront/public-storefront";
+import { AddToCartButton } from "@/components/cart/add-to-cart-button";
+import { StorefrontCart } from "@/components/cart/storefront-cart";
+import { discountPercent, formatInr } from "@/lib/cart/cart";
+import "@/components/cart/cart.css";
 import { ProductRatingBadge, ProductReviews, type ProductReviewData } from "@/components/reviews/product-reviews";
 import type { StorefrontProductDisplay } from "@/lib/storefront/types";
 
@@ -43,6 +52,7 @@ export function ProductDetailView({
   contactEmail,
   head,
   reviews,
+  commerce,
 }: {
   storefront: Omit<StorefrontView, "products">;
   product: ProductDetailProduct;
@@ -50,6 +60,7 @@ export function ProductDetailView({
   contactEmail: string;
   head?: ReactNode;
   reviews?: ProductReviewData;
+  commerce?: StorefrontCommerce;
 }) {
   const storeUrl = `/${encodeURIComponent(storefront.username)}`;
   const style = {
@@ -62,6 +73,8 @@ export function ProductDetailView({
     "--store-background": string;
   };
   const productType = product.isFree ? "Lead Magnet" : "Digital Product";
+  const discount = product.isFree ? null : discountPercent(product.pricePaise, product.compareAtPricePaise);
+  const canAddToCart = Boolean(commerce?.checkoutEnabled && !product.isFree);
   const formattedSize = fileSizeLabel(product.fileSize);
   const fileFormat = product.fileMimeType?.split("/").pop()?.toUpperCase() ??
     product.fileName?.split(".").pop()?.toUpperCase() ??
@@ -143,7 +156,33 @@ export function ProductDetailView({
             <aside className="product-detail-purchase" id="purchase" aria-label="Purchase this product">
               <span className="storefront-eyebrow">{productType}</span>
               <h2>{product.name}</h2>
-              <p className="product-detail-price">{priceLabel(product.pricePaise, product.isFree)}</p>
+              <div className="product-detail-price-block">
+                <p className="product-detail-price">{priceLabel(product.pricePaise, product.isFree)}</p>
+                {discount ? (
+                  <>
+                    <s className="product-detail-compare-at" aria-label={`Original price ${formatInr(product.compareAtPricePaise ?? 0)}`}>
+                      {formatInr(product.compareAtPricePaise ?? 0)}
+                    </s>
+                    <span className="product-detail-discount">{discount}% off</span>
+                  </>
+                ) : null}
+              </div>
+              {canAddToCart ? (
+                <>
+                  <AddToCartButton
+                    variant="detail"
+                    storefront={{ username: storefront.username, name: storefront.store_name }}
+                    item={{
+                      productId: product.id,
+                      name: product.name,
+                      pricePaise: product.pricePaise,
+                      compareAtPricePaise: discount ? product.compareAtPricePaise ?? null : null,
+                      coverImageUrl: product.coverImageUrl,
+                    }}
+                  />
+                  <div className="product-detail-buy-divider">or buy it now</div>
+                </>
+              ) : null}
               {purchase}
               <a className="product-detail-contact" href={`mailto:${contactEmail}`}>
                 Questions? Contact the creator
@@ -153,6 +192,7 @@ export function ProductDetailView({
         </section>
         <StorefrontFooter showSignupLink={false} />
       </div>
+      {commerce ? <StorefrontCart supportEmail={commerce.supportEmail} showWhenEmpty={canAddToCart} /> : null}
     </main>
   );
 }

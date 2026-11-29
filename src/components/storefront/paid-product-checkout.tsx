@@ -3,8 +3,17 @@
 import Link from "next/link";
 import { type FormEvent, useRef, useState } from "react";
 
+type CheckoutItem = {
+  productId: string;
+  name: string;
+  pricePaise: number;
+  originalPricePaise: number | null;
+};
+
 type CheckoutDetails = {
   orderId: string;
+  orderNumber: string | null;
+  items: CheckoutItem[];
   razorpayOrderId: string;
   amount: number;
   currency: string;
@@ -59,9 +68,67 @@ type Props = {
   creatorPaymentNotConfigured: boolean;
 };
 
+export type CheckoutCartProblem = {
+  code: "cart_changed" | "products_unavailable" | "cart_invalid";
+  message: string;
+  unavailableProductIds: string[];
+};
+
+export type CheckoutFlowProps = {
+  /** Unique prefix for form field IDs. */
+  idPrefix: string;
+  productIds: string[];
+  storefrontUsername: string;
+  storefrontName: string;
+  storefrontUrl: string;
+  /** Shown in the confirmation, e.g. the product name or "3 products". */
+  summaryName: string;
+  /** Fallback Razorpay checkout description. */
+  description: string | null;
+  supportEmail: string | null;
+  /** Display total only; the server prices the order. */
+  totalPaise: number;
+  enabled: boolean;
+  creatorPaymentNotConfigured: boolean;
+  onCartProblem?: (problem: CheckoutCartProblem) => void;
+  /** Called once, after the server has verified the payment. */
+  onPaid?: (order: { orderId: string; orderNumber: string | null }) => void;
+};
+
 type PurchaseEmailStatus = "pending" | "processing" | "accepted" | "delivered" | "failed" | "suppressed";
 
-function isCheckoutDetails(value: unknown): value is CheckoutDetails {
+function parseCheckoutItems(value: unknown): CheckoutItem[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((raw): CheckoutItem[] => {
+    if (!raw || typeof raw !== "object") return [];
+    const item = raw as Record<string, unknown>;
+    if (typeof item.productId !== "string" || typeof item.name !== "string" || typeof item.pricePaise !== "number") {
+      return [];
+    }
+    return [{
+      productId: item.productId,
+      name: item.name,
+      pricePaise: item.pricePaise,
+      originalPricePaise: typeof item.originalPricePaise === "number" ? item.originalPricePaise : null,
+    }];
+  });
+}
+
+function getCartProblem(value: unknown, fallback: string): CheckoutCartProblem | null {
+  if (!value || typeof value !== "object" || !("code" in value)) return null;
+  const code = value.code;
+  if (code !== "cart_changed" && code !== "products_unavailable" && code !== "cart_invalid") return null;
+  const ids = "unavailableProductIds" in value && Array.isArray(value.unavailableProductIds)
+    ? value.unavailableProductIds.filter((id): id is string => typeof id === "string")
+    : [];
+  return { code, message: getErrorMessage(value, fallback), unavailableProductIds: ids };
+}
+
+function formatPaise(paise: number, currency = "INR") {
+  return new Intl.NumberFormat("en-IN", { style: "currency", currency }).format(paise / 100);
+}
+
+function isCheckoutDetails(value: unknown): value is Omit<CheckoutDetails, "orderNumber" | "items"> {
   if (!value || typeof value !== "object") return false;
   const result = value as Partial<CheckoutDetails>;
   return (
@@ -149,6 +216,7 @@ async function loadCheckoutScript(): Promise<boolean> {
   });
 }
 
+/** Single-product checkout on the product page ("Buy now"). */
 export function PaidProductCheckout({
   productId,
   storefrontUsername,
@@ -161,7 +229,41 @@ export function PaidProductCheckout({
   enabled,
   creatorPaymentNotConfigured,
 }: Props) {
+  return (
+    <CheckoutFlow
+      idPrefix={productId}
+      productIds={[productId]}
+      storefrontUsername={storefrontUsername}
+      storefrontName={storefrontName}
+      storefrontUrl={storefrontUrl}
+      summaryName={productName}
+      description={productDescription || productName}
+      supportEmail={supportEmail}
+      totalPaise={pricePaise}
+      enabled={enabled}
+      creatorPaymentNotConfigured={creatorPaymentNotConfigured}
+    />
+  );
+}
+
+/** Checkout for one or more products from one creator, as a single Razorpay order. */
+export function CheckoutFlow({
+  idPrefix,
+  productIds,
+  storefrontUsername,
+  storefrontName,
+  storefrontUrl,
+  summaryName,
+  description,
+  supportEmail,
+  totalPaise,
+  enabled,
+  creatorPaymentNotConfigured,
+  onCartProblem,
+  onPaid,
+}: CheckoutFlowProps) {
   const checkoutTokenRef = useRef<string | null>(null);
+  const paidNotifiedRef = useRef(false);
   const [customerName, setCustomerName] = useState("");
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
@@ -191,8 +293,8 @@ export function PaidProductCheckout({
       name: order.storefrontName || storefrontName,
       description: (
         order.productDescription ||
-        productDescription ||
-        productName
+        description ||
+        summaryName
       )
         .replace(/\s+/g, " ")
         .trim()
@@ -268,9 +370,15 @@ export function PaidProductCheckout({
         if (status.orderStatus === "paid") {
           orderPaid = true;
           setPaid(true);
+          if (!paidNotifiedRef.current) {
+            paidNotifiedRef.current = true;
+            onPaid?.({ orderId: order.orderId, orderNumber: order.orderNumber });
+          }
           if (status.fulfillmentStatus === "blocked") {
             setStatusMessage(
-              "Payment was received, but this product is no longer available. Please contact support.",
+              productIds.length > 1
+                ? "Payment was received, but these products are no longer available. Please contact support."
+                : "Payment was received, but this product is no longer available. Please contact support.",
             );
             return;
           }
@@ -344,7 +452,7 @@ export function PaidProductCheckout({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          productId,
+          ...(productIds.length === 1 ? { productId: productIds[0] } : { productIds }),
           storefrontUsername,
           customerName: customerName.trim(),
           email: email.trim().toLowerCase(),
@@ -353,13 +461,24 @@ export function PaidProductCheckout({
       });
       const data: unknown = await response.json();
       if (!response.ok) {
+        const problem = getCartProblem(data, "Your cart changed. Review it and try again.");
+        if (problem) {
+          // The checkout token is bound to the products and prices it was first used with.
+          checkoutTokenRef.current = null;
+          onCartProblem?.(problem);
+        }
         throw new Error(getErrorMessage(data, "Unable to start checkout."));
       }
       if (!isCheckoutDetails(data)) {
         throw new Error("Checkout returned an invalid response.");
       }
-      setCheckout(data);
-      await openCheckout(data, token);
+      const details: CheckoutDetails = {
+        ...data,
+        orderNumber: "orderNumber" in data && typeof data.orderNumber === "string" ? data.orderNumber : null,
+        items: parseCheckoutItems("items" in data ? data.items : null),
+      };
+      setCheckout(details);
+      await openCheckout(details, token);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Unable to start checkout.");
     } finally {
@@ -391,10 +510,8 @@ export function PaidProductCheckout({
     }
   }
 
-  const formattedPrice = new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-  }).format(pricePaise / 100);
+  const formattedPrice = formatPaise(checkout?.amount ?? totalPaise, checkout?.currency);
+  const confirmedItems = checkout?.items ?? [];
 
   return (
     <div className="storefront-product-checkout">
@@ -402,10 +519,28 @@ export function PaidProductCheckout({
         <section className="product-purchase-confirmation" role="status" aria-live="polite">
           <span className="storefront-eyebrow">Payment successful</span>
           <h2>{statusMessage.includes("no longer available") ? "We need to help with this order" : "Thank you for your purchase"}</h2>
-          <p><strong>{productName}</strong></p>
+          {checkout?.orderNumber ? (
+            <p className="product-purchase-order-number">Order <strong>{checkout.orderNumber}</strong></p>
+          ) : null}
+          {confirmedItems.length > 1 ? (
+            <ul className="product-purchase-items">
+              {confirmedItems.map((item) => (
+                <li key={item.productId}>
+                  <span>{item.name}</span>
+                  <strong>{formatPaise(item.pricePaise, checkout?.currency)}</strong>
+                </li>
+              ))}
+              <li className="product-purchase-total">
+                <span>Total paid</span>
+                <strong>{formatPaise(checkout?.amount ?? totalPaise, checkout?.currency)}</strong>
+              </li>
+            </ul>
+          ) : (
+            <p><strong>{confirmedItems[0]?.name ?? summaryName}</strong></p>
+          )}
           {purchaseEmailStatus === "delivered" ? (
             <p>
-              Your secure download link has been sent to <strong>{checkout ? maskEmail(checkout.customerEmail) : "your email address"}</strong>.
+              {confirmedItems.length > 1 ? "Your secure download links have" : "Your secure download link has"} been sent to <strong>{checkout ? maskEmail(checkout.customerEmail) : "your email address"}</strong>.
               Check your inbox and spam folder.
             </p>
           ) : purchaseEmailStatus === "failed" || purchaseEmailStatus === "suppressed" ? (
@@ -458,10 +593,10 @@ export function PaidProductCheckout({
             </>
           ) : (
             <form className="storefront-product-checkout-form" onSubmit={startCheckout}>
-              <label htmlFor={`checkout-name-${productId}`}>Full name</label>
+              <label htmlFor={`checkout-name-${idPrefix}`}>Full name</label>
               <input
                 className="storefront-product-checkout-input"
-                id={`checkout-name-${productId}`}
+                id={`checkout-name-${idPrefix}`}
                 name="name"
                 type="text"
                 autoComplete="name"
@@ -472,10 +607,10 @@ export function PaidProductCheckout({
                 placeholder="Your full name"
                 disabled={loading}
               />
-              <label htmlFor={`checkout-email-${productId}`}>Email address</label>
+              <label htmlFor={`checkout-email-${idPrefix}`}>Email address</label>
               <input
                 className="storefront-product-checkout-input"
-                id={`checkout-email-${productId}`}
+                id={`checkout-email-${idPrefix}`}
                 name="email"
                 type="email"
                 autoComplete="email"
@@ -489,7 +624,7 @@ export function PaidProductCheckout({
               <button className="storefront-product-action" type="submit" disabled={loading}>
                 {loading ? "Preparing checkout..." : `Pay ${formattedPrice} securely`}
               </button>
-              <p className="product-checkout-security">Secure payment processed by Razorpay. Your download link will be emailed after payment verification.</p>
+              <p className="product-checkout-security">Secure payment processed by Razorpay. {productIds.length > 1 ? "Download links for every product" : "Your download link"} will be emailed after payment verification.</p>
               <p className="product-checkout-disclaimer">Digital products are delivered electronically. Please review the product details before purchasing.</p>
             </form>
           )}

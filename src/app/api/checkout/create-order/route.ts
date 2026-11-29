@@ -26,20 +26,55 @@ type CreatedOrder = {
   status: string;
 };
 
+type CheckoutOrderItem = {
+  order_item_id: string;
+  product_id: string;
+  name: string;
+  unit_price_paise: number;
+  original_price_paise: number | null;
+  line_total_paise: number;
+};
+
 type CheckoutOrderRow = {
   order_id: string;
+  order_number: string;
   creator_id: string;
   storefront_id: string;
   storefront_name: string;
   storefront_username: string;
-  product_id: string;
-  product_name: string;
-  product_description: string | null;
   amount_paise: number;
   currency: string;
   razorpay_order_id: string | null;
   should_create_provider_order: boolean;
+  item_count: number;
+  items: CheckoutOrderItem[];
 };
+
+const MAX_CART_ITEMS = 20;
+const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+function parseProductIds(body: Record<string, unknown>): string[] | null {
+  const raw = Array.isArray(body.productIds)
+    ? body.productIds
+    : body.productId !== undefined
+      ? [body.productId]
+      : null;
+  if (!raw || raw.length < 1 || raw.length > MAX_CART_ITEMS) return null;
+  if (!raw.every((id): id is string => typeof id === "string" && uuidPattern.test(id))) return null;
+  const ids = raw.map((id) => id.toLowerCase());
+  return new Set(ids).size === ids.length ? ids : null;
+}
+
+function isCheckoutOrderItem(value: unknown): value is CheckoutOrderItem {
+  if (!value || typeof value !== "object") return false;
+  const item = value as Partial<CheckoutOrderItem>;
+  return (
+    typeof item.product_id === "string" &&
+    typeof item.name === "string" &&
+    typeof item.unit_price_paise === "number" &&
+    typeof item.line_total_paise === "number"
+  );
+}
 
 function jsonResponse(body: Record<string, unknown>, status = 200) {
   return NextResponse.json(body, {
@@ -55,9 +90,13 @@ function isCheckoutOrderRow(value: unknown): value is CheckoutOrderRow {
     typeof row.order_id === "string" &&
     typeof row.creator_id === "string" &&
     typeof row.storefront_id === "string" &&
-    typeof row.product_id === "string" &&
+    typeof row.order_number === "string" &&
     typeof row.amount_paise === "number" &&
-    typeof row.should_create_provider_order === "boolean"
+    typeof row.should_create_provider_order === "boolean" &&
+    Array.isArray(row.items) &&
+    row.items.length > 0 &&
+    row.items.every(isCheckoutOrderItem) &&
+    row.items.reduce((total, item) => total + item.line_total_paise, 0) === row.amount_paise
   );
 }
 
@@ -167,7 +206,7 @@ export async function POST(request: Request) {
     return jsonResponse({ error: "Invalid checkout request." }, 400);
   }
 
-  const productId = body.productId;
+  const productIds = parseProductIds(body);
   const storefrontUsername = body.storefrontUsername;
   const email = normalizeCustomerEmail(body.email);
   const checkoutToken = body.checkoutToken;
@@ -175,12 +214,9 @@ export async function POST(request: Request) {
     typeof body.customerName === "string" ? body.customerName.trim() : "";
 
   if (
-    typeof productId !== "string" ||
-    !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
-      productId,
-    ) ||
+    !productIds ||
     typeof storefrontUsername !== "string" ||
-    !/^[a-z0-9][a-z0-9-]{0,78}[a-z0-9]$/i.test(storefrontUsername) ||
+    !/^[a-z0-9][a-z0-9_-]{0,78}[a-z0-9]$/i.test(storefrontUsername) ||
     !email ||
     !isValidCheckoutToken(checkoutToken) ||
     customerName.length < 1 ||
@@ -207,13 +243,12 @@ export async function POST(request: Request) {
   }
 
   const { data: rpcResult, error: rpcError } = await admin.rpc(
-    "create_razorpay_checkout_order",
+    "create_razorpay_cart_checkout_order",
     {
-      p_product_id: productId,
       p_storefront_username: storefrontUsername,
+      p_product_ids: productIds,
       p_customer_email: email,
       p_customer_name: customerName,
-      p_customer_phone: null,
       p_checkout_token_hash: hashCheckoutToken(checkoutToken),
       p_environment: environment,
     },
@@ -229,7 +264,41 @@ export async function POST(request: Request) {
       );
     }
     if (rpcError.message.includes("product_not_available")) {
-      return jsonResponse({ error: "This product is no longer available." }, 404);
+      const unavailableProductIds = (rpcError.details ?? "")
+        .split(",")
+        .filter((id) => productIds.includes(id));
+      return jsonResponse(
+        {
+          error: productIds.length > 1
+            ? "Some products in your cart are no longer available. Review your cart and try again."
+            : "This product is no longer available.",
+          code: "products_unavailable",
+          unavailableProductIds,
+        },
+        404,
+      );
+    }
+    if (rpcError.message.includes("cart_items_changed")) {
+      return jsonResponse(
+        {
+          error: "Prices or availability changed since checkout started. Review your cart and try again.",
+          code: "cart_changed",
+        },
+        409,
+      );
+    }
+    if (
+      rpcError.message.includes("cart_duplicate_products") ||
+      rpcError.message.includes("invalid_cart") ||
+      rpcError.message.includes("cart_total_too_large")
+    ) {
+      return jsonResponse({ error: "Your cart could not be checked out. Review it and try again.", code: "cart_invalid" }, 400);
+    }
+    if (rpcError.message.includes("razorpay_connection_unavailable")) {
+      return jsonResponse(
+        { error: "The creator's Razorpay connection for this environment is unavailable." },
+        409,
+      );
     }
     if (rpcError.message.includes("checkout_key_conflict")) {
       return jsonResponse({ error: "This checkout session cannot be reused." }, 409);
@@ -292,8 +361,10 @@ export async function POST(request: Request) {
             receipt: order.order_id,
             notes: {
               cloverloop_order_id: order.order_id,
+              cloverloop_order_number: order.order_number,
               cloverloop_creator_id: order.creator_id,
-              cloverloop_product_id: order.product_id,
+              cloverloop_item_count: String(order.items.length),
+              ...(order.items.length === 1 ? { cloverloop_product_id: order.items[0].product_id } : {}),
             },
           }),
         },
@@ -355,14 +426,24 @@ export async function POST(request: Request) {
     );
   }
 
+  const productName = order.items.length === 1
+    ? order.items[0].name
+    : `${order.items.length} products from ${order.storefront_name}`;
   return jsonResponse({
     orderId: order.order_id,
+    orderNumber: order.order_number,
     razorpayOrderId,
     amount: order.amount_paise,
     currency: order.currency,
     publicKey: connection.publicToken,
-    productName: order.product_name,
-    productDescription: order.product_description,
+    productName,
+    productDescription: order.items.map((item) => item.name).join(", ").slice(0, 255),
+    items: order.items.map((item) => ({
+      productId: item.product_id,
+      name: item.name,
+      pricePaise: item.unit_price_paise,
+      originalPricePaise: item.original_price_paise,
+    })),
     storefrontName: order.storefront_name,
     customerEmail: email,
     customerName,

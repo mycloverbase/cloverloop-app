@@ -27,6 +27,8 @@ export type StorefrontProductDisplay = {
   productType: "digital";
   isFree: boolean;
   pricePaise: number;
+  /** Original price shown struck through; only set when it is higher than pricePaise. */
+  compareAtPricePaise?: number | null;
   coverImageUrl: string | null;
 };
 

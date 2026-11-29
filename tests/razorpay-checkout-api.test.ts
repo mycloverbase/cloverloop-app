@@ -55,22 +55,56 @@ const creatorConnection = {
   accessToken: "server-only-access-token",
 };
 
+const productId = "95ab1e94-38c3-4f4f-a20d-fc2f9192b33e";
+const secondProductId = "a5ab1e94-38c3-4f4f-a20d-fc2f9192b33e";
+
 const orderRow = {
   order_id: "85ab1e94-38c3-4f4f-a20d-fc2f9192b33e",
+  order_number: "CL-100042",
   creator_id: "creator-a",
   storefront_id: "storefront-a",
   storefront_name: "Creator A",
   storefront_username: "creator-a",
-  product_id: "95ab1e94-38c3-4f4f-a20d-fc2f9192b33e",
-  product_name: "Template",
-  product_description: "Digital template",
+  product_id: productId,
   amount_paise: 29900,
   currency: "INR",
   razorpay_order_id: null as string | null,
   should_create_provider_order: true,
+  item_count: 1,
+  items: [
+    {
+      order_item_id: "b5ab1e94-38c3-4f4f-a20d-fc2f9192b33e",
+      product_id: productId,
+      name: "Template",
+      unit_price_paise: 29900,
+      original_price_paise: 49900 as number | null,
+      line_total_paise: 29900,
+    },
+  ],
 };
 
-function createAdmin(row = orderRow, rpcError: { message: string } | null = null) {
+const cartOrderRow = {
+  ...orderRow,
+  product_id: null,
+  amount_paise: 49800,
+  item_count: 2,
+  items: [
+    orderRow.items[0],
+    {
+      order_item_id: "c5ab1e94-38c3-4f4f-a20d-fc2f9192b33e",
+      product_id: secondProductId,
+      name: "Workbook",
+      unit_price_paise: 19900,
+      original_price_paise: null,
+      line_total_paise: 19900,
+    },
+  ],
+};
+
+function createAdmin(
+  row: Record<string, unknown> = orderRow,
+  rpcError: { message: string; details?: string } | null = null,
+) {
   return {
     rpc: vi.fn().mockResolvedValue({ data: rpcError ? null : [row], error: rpcError }),
     from: vi.fn((table: string) => {
@@ -142,6 +176,135 @@ beforeEach(() => {
 });
 
 describe("POST /api/checkout/create-order", () => {
+  it("creates one consolidated Razorpay order for a multi-product cart", async () => {
+    mocks.createSupabaseAdminClient.mockReturnValue(createAdmin(cartOrderRow));
+    mocks.razorpayApiRequest.mockResolvedValue({
+      id: "order_cart123",
+      amount: 49800,
+      currency: "INR",
+      receipt: orderRow.order_id,
+      status: "created",
+    });
+
+    const response = await POST(
+      makeRequest({
+        productIds: [productId, secondProductId.toUpperCase()],
+        storefrontUsername: "creator-a",
+        email: "buyer@example.com",
+        checkoutToken: "85ab1e94-38c3-4f4f-a20d-fc2f9192b33e",
+        amount: 100,
+      }),
+    );
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(mocks.createSupabaseAdminClient.mock.results[0].value.rpc).toHaveBeenCalledWith(
+      "create_razorpay_cart_checkout_order",
+      expect.objectContaining({ p_product_ids: [productId, secondProductId] }),
+    );
+    expect(mocks.razorpayApiRequest).toHaveBeenCalledOnce();
+    const providerBody = JSON.parse(mocks.razorpayApiRequest.mock.calls[0][2].body as string);
+    expect(providerBody.amount).toBe(49800);
+    expect(providerBody.notes).toEqual({
+      cloverloop_order_id: orderRow.order_id,
+      cloverloop_order_number: "CL-100042",
+      cloverloop_creator_id: "creator-a",
+      cloverloop_item_count: "2",
+    });
+    expect(body.amount).toBe(49800);
+    expect(body.productName).toBe("2 products from Creator A");
+    expect(body.items.map((item: { productId: string }) => item.productId)).toEqual([productId, secondProductId]);
+  });
+
+  it("refuses an order whose items do not add up to the order total", async () => {
+    mocks.createSupabaseAdminClient.mockReturnValue(createAdmin({ ...cartOrderRow, amount_paise: 100 }));
+
+    const response = await POST(
+      makeRequest({
+        productIds: [productId, secondProductId],
+        storefrontUsername: "creator-a",
+        email: "buyer@example.com",
+        checkoutToken: "85ab1e94-38c3-4f4f-a20d-fc2f9192b33e",
+      }),
+    );
+
+    expect(response.status).toBe(500);
+    expect(mocks.razorpayApiRequest).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["duplicate products", [productId, productId]],
+    ["more than 20 products", Array.from({ length: 21 }, (_, index) =>
+      `${index.toString(16).padStart(8, "0")}-38c3-4f4f-a20d-fc2f9192b33e`)],
+    ["an empty cart", []],
+    ["a malformed product ID", ["not-a-uuid"]],
+  ])("rejects a cart with %s before touching the database", async (_label, productIds) => {
+    const response = await POST(
+      makeRequest({
+        productIds,
+        storefrontUsername: "creator-a",
+        email: "buyer@example.com",
+        checkoutToken: "85ab1e94-38c3-4f4f-a20d-fc2f9192b33e",
+      }),
+    );
+
+    expect(response.status).toBe(400);
+    expect(mocks.createSupabaseAdminClient.mock.results[0].value.rpc).not.toHaveBeenCalled();
+  });
+
+  it("reports which cart products are no longer available", async () => {
+    mocks.createSupabaseAdminClient.mockReturnValue(
+      createAdmin(orderRow, { message: "product_not_available", details: `${secondProductId},unrelated` }),
+    );
+
+    const response = await POST(
+      makeRequest({
+        productIds: [productId, secondProductId],
+        storefrontUsername: "creator-a",
+        email: "buyer@example.com",
+        checkoutToken: "85ab1e94-38c3-4f4f-a20d-fc2f9192b33e",
+      }),
+    );
+
+    expect(response.status).toBe(404);
+    expect(await response.json()).toEqual({
+      error: "Some products in your cart are no longer available. Review your cart and try again.",
+      code: "products_unavailable",
+      unavailableProductIds: [secondProductId],
+    });
+    expect(mocks.razorpayApiRequest).not.toHaveBeenCalled();
+  });
+
+  it("asks the buyer to review the cart when prices changed for an existing checkout", async () => {
+    mocks.createSupabaseAdminClient.mockReturnValue(createAdmin(orderRow, { message: "cart_items_changed" }));
+
+    const response = await POST(
+      makeRequest({
+        productIds: [productId],
+        storefrontUsername: "creator-a",
+        email: "buyer@example.com",
+        checkoutToken: "85ab1e94-38c3-4f4f-a20d-fc2f9192b33e",
+      }),
+    );
+
+    expect(response.status).toBe(409);
+    expect((await response.json()).code).toBe("cart_changed");
+    expect(mocks.razorpayApiRequest).not.toHaveBeenCalled();
+  });
+
+  it("accepts storefront usernames that contain underscores", async () => {
+    const response = await POST(
+      makeRequest({
+        productId,
+        storefrontUsername: "creator_a",
+        email: "buyer@example.com",
+        checkoutToken: "85ab1e94-38c3-4f4f-a20d-fc2f9192b33e",
+      }),
+    );
+
+    expect(response.status).toBe(200);
+  });
+
   it("blocks orders that would exceed the creator's cumulative Free-plan sales limit", async () => {
     const admin = createAdmin(orderRow, {
       message: "free_cumulative_sales_limit_reached",
@@ -191,12 +354,21 @@ describe("POST /api/checkout/create-order", () => {
     expect(body).not.toHaveProperty("accessToken");
     expect(body).not.toHaveProperty("refreshToken");
     expect(mocks.createSupabaseAdminClient.mock.results[0].value.rpc).toHaveBeenCalledWith(
-      "create_razorpay_checkout_order",
+      "create_razorpay_cart_checkout_order",
       expect.objectContaining({
         p_customer_name: "Test Buyer",
-        p_customer_phone: null,
+        p_product_ids: [productId],
+        p_storefront_username: "creator-a",
       }),
     );
+    const rpcArgs = mocks.createSupabaseAdminClient.mock.results[0].value.rpc.mock.calls[0][1];
+    expect(rpcArgs).not.toHaveProperty("p_customer_phone");
+    expect(rpcArgs).not.toHaveProperty("p_amount_paise");
+    expect(body.orderNumber).toBe("CL-100042");
+    expect(body.productName).toBe("Template");
+    expect(body.items).toEqual([
+      { productId, name: "Template", pricePaise: 29900, originalPricePaise: 49900 },
+    ]);
   });
 
   it("reuses an existing provider order for the same checkout token", async () => {
@@ -306,7 +478,7 @@ describe("POST /api/checkout/create-order", () => {
     );
     expect(mocks.createSupabaseAdminClient.mock.results[0].value.rpc)
       .toHaveBeenCalledWith(
-        "create_razorpay_checkout_order",
+        "create_razorpay_cart_checkout_order",
         expect.objectContaining({ p_environment: "live" }),
       );
     expect((await response.json()).publicKey).toBe("rzp_live_public");

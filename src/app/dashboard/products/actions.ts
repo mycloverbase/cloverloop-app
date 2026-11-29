@@ -354,3 +354,27 @@ export async function deleteProductAction(productId: string): Promise<ProductAct
       : "Product deleted. Its private files are scheduled for secure cleanup.",
   };
 }
+
+export async function setProductCompareAtPriceAction(
+  productId: string,
+  compareAtPricePaise: number | null,
+): Promise<ProductActionResult> {
+  if (!isUuid(productId)) return { ok: false, message: "Choose a valid product before saving." };
+  if (
+    compareAtPricePaise !== null &&
+    (!Number.isSafeInteger(compareAtPricePaise) || compareAtPricePaise < 1)
+  ) {
+    return { ok: false, message: "Enter a valid original price, or leave it empty." };
+  }
+  const auth = await getProductAuth();
+  if (!auth.ok) return auth.result;
+  const { error } = await auth.supabase.rpc("set_storefront_product_compare_at_price", {
+    requested_product_id: productId,
+    requested_compare_at_price_paise: compareAtPricePaise,
+  });
+  if (error) {
+    console.error("Could not save a product's original price.", { code: error.code });
+    return { ok: false, message: "The original price could not be saved. Please try again." };
+  }
+  return { ok: true, message: "Original price saved." };
+}

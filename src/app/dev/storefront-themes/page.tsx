@@ -21,34 +21,34 @@ const palettes = {
 
 const products = [
   {
-    id: "p1", name: "Sketch Daily: 30-Day Drawing Workbook", category: "Education & Learning", subcategory: "Worksheets",
+    id: "0000000a-38c3-4f4f-a20d-fc2f9192b331", name: "Sketch Daily: 30-Day Drawing Workbook", category: "Education & Learning", subcategory: "Worksheets",
     description: "A guided 48-page workbook with one short drawing exercise a day, warm-ups and reflection prompts.",
-    isFree: false, pricePaise: 49900, coverImageUrl: "/images/resources/how-to-write-an-ebook.webp",
+    isFree: false, pricePaise: 49900, compareAtPricePaise: 79900, coverImageUrl: "/images/resources/how-to-write-an-ebook.webp",
   },
   {
-    id: "p2", name: "Monsoon Light Lightroom Presets", category: "Design & Creativity", subcategory: "Presets",
+    id: "0000000b-38c3-4f4f-a20d-fc2f9192b332", name: "Monsoon Light Lightroom Presets", category: "Design & Creativity", subcategory: "Presets",
     description: "Twelve soft, natural presets for mobile and desktop, tuned for Indian light and skin tones.",
     isFree: false, pricePaise: 29900, coverImageUrl: "/images/resources/how-to-sell-presets.webp",
   },
   {
-    id: "p3", name: "Brand Kit Templates", category: "Design & Creativity", subcategory: "Templates",
+    id: "0000000c-38c3-4f4f-a20d-fc2f9192b333", name: "Brand Kit Templates", category: "Design & Creativity", subcategory: "Templates",
     description: "Twenty-four editable layouts for social posts, highlights and a one-page media kit.",
     isFree: false, pricePaise: 79900, coverImageUrl: "/images/resources/how-to-sell-canva-templates.webp",
   },
   {
-    id: "p4", name: "Weekly Creative Planner", category: "Productivity", subcategory: "Planners",
+    id: "0000000d-38c3-4f4f-a20d-fc2f9192b334", name: "Weekly Creative Planner", category: "Productivity", subcategory: "Planners",
     description: "A printable weekly planner for sketch goals, client work and content ideas.",
     isFree: true, pricePaise: 0, coverImageUrl: "/images/resources/how-to-sell-printables.webp",
   },
   {
-    id: "p5", name: "Colour Theory Mini Course Notes", category: "Education & Learning", subcategory: "Study Notes",
+    id: "0000000e-38c3-4f4f-a20d-fc2f9192b335", name: "Colour Theory Mini Course Notes", category: "Education & Learning", subcategory: "Study Notes",
     description: "Illustrated notes from my colour theory sessions, with palettes and practice sheets.",
     isFree: false, pricePaise: 19900, coverImageUrl: null,
   },
   {
-    id: "p6", name: "Ink & Wash Brush Pack", category: "Design & Creativity", subcategory: "Design Assets",
+    id: "0000000f-38c3-4f4f-a20d-fc2f9192b336", name: "Ink & Wash Brush Pack", category: "Design & Creativity", subcategory: "Design Assets",
     description: "Forty textured brushes for Procreate and Photoshop, made from real ink and wash scans.",
-    isFree: false, pricePaise: 34900, coverImageUrl: "/images/resources/digital-products.webp",
+    isFree: false, pricePaise: 34900, compareAtPricePaise: 49900, coverImageUrl: "/images/resources/digital-products.webp",
   },
 ].map((product) => ({ ...product, productType: "digital" as const }));
 
@@ -69,6 +69,8 @@ export default async function StorefrontThemePreviewPage({
   const palette = palettes[(query.palette ?? "default") as keyof typeof palettes] ?? palettes.default;
   const withAvatar = query.avatar !== "none";
   const productList = query.products === "none" ? [] : products;
+  // Sample data only: the cart drawer still calls /api/cart/validate, so screenshots mock that route.
+  const commerce = query.cart === "off" ? undefined : { checkoutEnabled: true, supportEmail: "info@cloverloop.in" };
 
   const store: StorefrontView = {
     store_name: "Aanya Mehra",
@@ -118,6 +120,7 @@ export default async function StorefrontThemePreviewPage({
         product={{ ...product, fileName: "sketch-daily.pdf", fileSize: 8_400_000, fileMimeType: "application/pdf" }}
         contactEmail="hello@example.com"
         reviews={reviews}
+        commerce={commerce}
         purchase={
           <div className="storefront-product-checkout">
             <button type="button" className="storefront-product-action">Buy now</button>
@@ -127,5 +130,5 @@ export default async function StorefrontThemePreviewPage({
     );
   }
 
-  return <PublicStorefront store={store} />;
+  return <PublicStorefront store={store} commerce={commerce} />;
 }

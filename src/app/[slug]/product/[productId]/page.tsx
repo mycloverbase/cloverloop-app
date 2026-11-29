@@ -128,6 +128,15 @@ export default async function PublishedProductPage({
       product={product}
       contactEmail={storefront.customization.publicEmail || supportEmail || "info@cloverloop.in"}
       reviews={reviews}
+      commerce={{
+        checkoutEnabled:
+          !product.isFree &&
+          isRazorpayCheckoutEnabled() &&
+          isRazorpayPartnerWebhookFulfillmentEnabled() &&
+          isRazorpayPurchaseEmailDeliveryConfigured() &&
+          creatorPaymentStatus === "connected",
+        supportEmail,
+      }}
       head={
         <script
           type="application/ld+json"

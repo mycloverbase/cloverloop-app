@@ -25,7 +25,8 @@ src/
     (auth)/            # Login / signup pages
     [slug]/            # Creator storefront public pages (cloverloop.in/:username)
     api/               # Next.js route handlers
-      checkout/        # Razorpay checkout initiation
+      checkout/        # Razorpay checkout initiation (single product or cart)
+      cart/            # Cart price/availability validation
       reviews/         # Buyer review token lookup and submission
       razorpay/        # OAuth & webhook endpoints
       webhooks/        # Supabase / Resend webhooks
@@ -34,6 +35,7 @@ src/
       admin/           # Admin-only panel
       storefront/      # Publish / manage storefront
       products/        # Product CRUD
+      orders/          # Creator order list, order detail, resend download links
       razorpay/        # Connect Razorpay account
       reviews/         # Creator review list and reporting
     storefront-preview/  # Unauthenticated storefront preview
@@ -114,11 +116,16 @@ Four helpers in `src/lib/supabase/`:
 Dev-only pages (404 outside `next dev`) render real components with sample data — useful because the dashboard needs auth against a remote Supabase project:
 
 - `/dev/storefront-themes?theme=minimal|editorial|bold&palette=default|plum|clay|ink|mono&view=product&banner=custom&avatar=none&products=none&reviews=none`
-- `/dev/dashboard-preview?page=overview|storefront|products|reviews|profile|settings|help|instagram&state=empty`
+- `/dev/storefront-themes` also renders the cart (Add to cart, drawer, conflict dialog); add `cart=off` to hide it. The drawer calls `/api/cart/validate`, which won't find the sample products, so mock that route when testing the drawer.
+- `/dev/dashboard-preview?page=overview|storefront|products|orders|reviews|profile|settings|help|instagram&state=empty` (`page=orders&order=1&resend=sent|limited|…` shows the order detail)
 
 ## Product reviews
 
 Verified-buyer reviews with automated invitations 5 days after payment. Schema, RLS and all eligibility rules live in `supabase/migrations/20261128120000_product_reviews.sql`; app code is in `src/lib/reviews/`, `src/components/reviews/` and `/api/reviews/*`. Deployment, env vars (`REVIEW_TOKEN_SECRET`, `REVIEW_INVITATIONS_ENABLED`, `REVIEW_INVITATION_BATCH_SIZE`) and the test checklist are in `PRODUCT_REVIEWS_DEPLOYMENT.md`.
+
+## Cart, checkout and orders
+
+Buyers can check out several products from one creator in one Razorpay payment. The parent order is still a `razorpay_checkout_orders` row (commission, plan limits and webhooks are unchanged); products are rows in `razorpay_checkout_order_items` with one `product_purchase_entitlements` row each, and one consolidated purchase email has a signed link per entitlement. The cart is guest-only (`localStorage`, one creator, max 20). Schema and functions: `supabase/migrations/20261129120000_cart_checkout_orders.sql`; deployment order (migration before app), behaviour and the test checklist: `CART_CHECKOUT_DEPLOYMENT.md`.
 
 ## Notes
 

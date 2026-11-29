@@ -79,6 +79,11 @@ function safeInteger(value: unknown): number | null {
   return Number.isSafeInteger(parsed) && parsed >= 0 ? parsed : null;
 }
 
+function compareAtPrice(value: unknown, pricePaise: number): number | null {
+  const parsed = safeInteger(value);
+  return parsed !== null && parsed > pricePaise ? parsed : null;
+}
+
 function parseCreatorProduct(value: unknown): CreatorStorefrontProduct | null {
   if (
     !isRecord(value) ||
@@ -105,6 +110,7 @@ function parseCreatorProduct(value: unknown): CreatorStorefrontProduct | null {
     productType: "digital",
     isFree: value.is_free,
     pricePaise,
+    compareAtPricePaise: compareAtPrice(value.compare_at_price_paise, pricePaise),
     coverImagePath: typeof value.cover_image_path === "string" ? value.cover_image_path : null,
     coverImageUrl: null,
     isActive: value.is_active,
@@ -140,6 +146,7 @@ function parsePublicProduct(value: unknown): StorefrontProductDisplay | null {
     productType: "digital",
     isFree: value.is_free,
     pricePaise,
+    compareAtPricePaise: compareAtPrice(value.compare_at_price_paise, pricePaise),
     coverImageUrl: null,
   };
 }
@@ -194,7 +201,7 @@ export async function getCreatorStorefront(
   if (!storefront) throw new Error("The storefront data returned by Supabase is invalid.");
   const { data: productRows, error: productsError } = await supabase
     .from("storefront_products")
-    .select("id,storefront_id,name,description,category,subcategory,product_type,is_free,price_paise,is_active,cover_image_path,file_name,file_size,file_mime_type,first_listed_at,counted_as_free,counted_as_paid,created_at")
+    .select("id,storefront_id,name,description,category,subcategory,product_type,is_free,price_paise,compare_at_price_paise,is_active,cover_image_path,file_name,file_size,file_mime_type,first_listed_at,counted_as_free,counted_as_paid,created_at")
     .eq("storefront_id", storefront.id)
     .is("deleted_at", null)
     .order("created_at", { ascending: false });
@@ -254,7 +261,7 @@ export async function getPublishedStorefront(
   };
   const { data: productRows, error: productsError } = await supabase
     .from("published_storefront_products")
-    .select("id,name,description,category,subcategory,product_type,is_free,price_paise,cover_image_path")
+    .select("id,name,description,category,subcategory,product_type,is_free,price_paise,compare_at_price_paise,cover_image_path")
     .eq("username", publicStorefront.username)
     .order("name", { ascending: true });
   if (productsError) {
@@ -289,7 +296,7 @@ export async function getPublishedStorefrontProduct(
 
   const { data, error } = await supabase
     .from("published_storefront_products")
-    .select("id,name,description,category,subcategory,product_type,is_free,price_paise,cover_image_path,file_name,file_size,file_mime_type")
+    .select("id,name,description,category,subcategory,product_type,is_free,price_paise,compare_at_price_paise,cover_image_path,file_name,file_size,file_mime_type")
     .eq("username", storefront.username)
     .eq("id", productId)
     .maybeSingle();

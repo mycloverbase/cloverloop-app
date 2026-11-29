@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import {
@@ -43,7 +44,31 @@ export async function POST(request: Request) {
   if (!isValidCheckoutToken(token)) {
     return jsonResponse({ error: "This download link is invalid or expired." }, 400);
   }
-  const tokenHash = hashCheckoutToken(token);
+  // Multi-product orders hold one entitlement per product. Each entitlement's token hash is
+  // derived from the order's checkout token hash and the product ID (see the cart migration).
+  const productId = body.productId;
+  if (
+    productId !== undefined &&
+    (typeof productId !== "string" ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(productId))
+  ) {
+    return jsonResponse({ error: "This download link is invalid or expired." }, 400);
+  }
+  const orderTokenHash = hashCheckoutToken(token);
+  let tokenHash = orderTokenHash;
+  if (typeof productId === "string") {
+    const derived = createHash("sha256").update(`${orderTokenHash}:${productId.toLowerCase()}`).digest("hex");
+    const { count, error: derivedError } = await admin
+      .from("product_purchase_entitlements")
+      .select("id", { count: "exact", head: true })
+      .eq("token_hash", derived);
+    if (derivedError) {
+      console.error("Paid product entitlement could not be loaded.");
+      return jsonResponse({ error: "Download is temporarily unavailable." }, 503);
+    }
+    // Single-product orders keep the order's own token hash on their only entitlement.
+    if (count) tokenHash = derived;
+  }
 
   const { data: entitlementData, error: entitlementError } = await admin
     .from("product_purchase_entitlements")
@@ -61,6 +86,9 @@ export async function POST(request: Request) {
     return jsonResponse({ error: "This download link is invalid or expired." }, 404);
   }
   const entitlement = entitlementData as PurchaseEntitlement;
+  if (typeof productId === "string" && entitlement.product_id.toLowerCase() !== productId.toLowerCase()) {
+    return jsonResponse({ error: "This download link is invalid or expired." }, 404);
+  }
   if (
     entitlement.status !== "active" ||
     new Date(entitlement.expires_at).getTime() <= Date.now() ||
@@ -74,7 +102,6 @@ export async function POST(request: Request) {
     .select("order_status,fulfillment_status")
     .eq("id", entitlement.order_id)
     .eq("creator_id", entitlement.creator_id)
-    .eq("product_id", entitlement.product_id)
     .maybeSingle();
 
   if (orderError) {

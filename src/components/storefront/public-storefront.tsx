@@ -5,6 +5,7 @@ import { Mail, PackageOpen } from "lucide-react";
 import { SocialPlatformIcon } from "@/components/storefront/social-platform-icon";
 import { ProductCatalog } from "@/components/storefront/product-catalog";
 import { StorefrontBio } from "@/components/storefront/storefront-bio";
+import { StorefrontCart } from "@/components/cart/storefront-cart";
 import {
   DEFAULT_STOREFRONT_BANNER_URL,
   type StorefrontCustomization,
@@ -25,6 +26,13 @@ export type StorefrontView = {
   customization: StorefrontCustomization & {
     products: (StorefrontCustomization["products"][number] & { coverImageUrl?: string | null })[];
   };
+};
+
+/** Buyer-facing shopping features; omitted in editor previews. */
+export type StorefrontCommerce = {
+  /** Checkout is configured and the creator's Razorpay account is connected. */
+  checkoutEnabled: boolean;
+  supportEmail: string | null;
 };
 
 type StorefrontHeaderView = Pick<
@@ -133,7 +141,9 @@ export function PublicStorefrontHeader({
   );
 }
 
-function ProductsSection({ store }: { store: StorefrontView }) {
+type SectionProps = { store: StorefrontView; commerce?: StorefrontCommerce };
+
+function ProductsSection({ store, commerce }: SectionProps) {
   return (
     <section className="storefront-section storefront-products" id="products" aria-labelledby="storefront-products-title">
       <div className="storefront-section-heading">
@@ -147,7 +157,11 @@ function ProductsSection({ store }: { store: StorefrontView }) {
         ) : null}
       </div>
       {store.products.length ? (
-        <ProductCatalog products={store.products} storefrontUsername={store.username} />
+        <ProductCatalog
+          products={store.products}
+          storefrontUsername={store.username}
+          cartStorefront={commerce?.checkoutEnabled ? { username: store.username, name: store.store_name } : null}
+        />
       ) : (
         <div className="storefront-empty-products">
           <PackageOpen size={26} strokeWidth={1.6} aria-hidden="true" />
@@ -162,7 +176,7 @@ function SocialIcon({ platform }: { platform: string }) {
   return <SocialPlatformIcon platform={platform} monochrome />;
 }
 
-function ContactSection({ store }: { store: StorefrontView }) {
+function ContactSection({ store }: SectionProps) {
   const email = store.customization.publicEmail.trim();
   if (!email) return null;
   return (
@@ -178,12 +192,12 @@ function ContactSection({ store }: { store: StorefrontView }) {
   );
 }
 
-const sectionComponents: Partial<Record<StorefrontSection, (props: { store: StorefrontView }) => React.ReactNode>> = {
+const sectionComponents: Partial<Record<StorefrontSection, (props: SectionProps) => React.ReactNode>> = {
   products: ProductsSection,
   contact: ContactSection,
 };
 
-export function PublicStorefront({ store }: { store: StorefrontView }) {
+export function PublicStorefront({ store, commerce }: { store: StorefrontView; commerce?: StorefrontCommerce }) {
   const style = {
     "--store-primary": store.customization.primaryColor,
     "--store-accent": store.customization.accentColor,
@@ -207,12 +221,18 @@ export function PublicStorefront({ store }: { store: StorefrontView }) {
         <div className="storefront-sections">
           {orderedSections.map((section) => {
             const Section = sectionComponents[section];
-            return Section ? <Section key={section} store={store} /> : null;
+            return Section ? <Section key={section} store={store} commerce={commerce} /> : null;
           })}
         </div>
 
         <StorefrontFooter />
       </div>
+      {commerce ? (
+        <StorefrontCart
+          supportEmail={commerce.supportEmail}
+          showWhenEmpty={commerce.checkoutEnabled && store.products.some((product) => !product.isFree)}
+        />
+      ) : null}
     </main>
   );
 }

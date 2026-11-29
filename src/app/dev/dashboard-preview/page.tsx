@@ -18,6 +18,9 @@ import { StorefrontEditor } from "@/components/storefront/storefront-editor";
 import DashboardHelpPage from "@/app/dashboard/help/page";
 import { InstagramAutomations } from "@/components/dashboard/instagram-automations";
 import { CreatorReviews } from "@/components/reviews/creator-reviews";
+import { CreatorOrders } from "@/components/orders/creator-orders";
+import { CreatorOrderDetail } from "@/components/orders/creator-order-detail";
+import { parseOrderDetailRow, parseOrderFilters, parseOrderListRows, type ResendOutcome } from "@/lib/orders/creator-orders";
 import type { CreatorProfile } from "@/lib/account/types";
 import type { CreatorEntitlements } from "@/lib/account/entitlements";
 import { PRODUCT_SUBCATEGORIES } from "@/lib/storefront/product-categories";
@@ -221,6 +224,54 @@ export default async function DashboardPreviewPage({
         }))}
       />
     );
+  } else if (page === "orders") {
+    const buyers = [
+      ["Priya Sharma", "priya.s@example.com"],
+      ["Rohan Kulkarni", "rohan.k@example.com"],
+      ["Meera Iyer", "meera@example.com"],
+      ["Arjun Nair", "arjun.nair@example.com"],
+      ["Sneha Patil", "sneha.p@example.com"],
+    ];
+    const rows = empty ? [] : buyers.map(([name, email], index) => ({
+      order_id: `85ab1e94-38c3-4f4f-a20d-fc2f9192b3${10 + index}`,
+      order_number: `CL-1000${42 - index}`,
+      created_at: new Date(Date.UTC(2026, 10, 28 - index, 9 + index, 15)).toISOString(),
+      paid_at: index === 3 ? null : new Date(Date.UTC(2026, 10, 28 - index, 9 + index, 16)).toISOString(),
+      customer_name: name,
+      customer_email: email,
+      amount_paise: [69800, 29900, 158600, 49900, 34900][index],
+      currency: "INR",
+      display_status: ["paid", "paid", "paid", "failed", "refunded"][index],
+      fulfillment_status: index === 3 ? "pending" : "ready",
+      item_count: [2, 1, 4, 1, 1][index],
+      products: [{ product_id: "p1", name: ["Colour Theory Mini Course Notes", "Monsoon Light Lightroom Presets", "Sketch Daily: 30-Day Drawing Workbook", "Sketch Daily: 30-Day Drawing Workbook", "Ink & Wash Brush Pack"][index], line_total_paise: 19900 }],
+      total_count: 57,
+    }));
+    const filters = parseOrderFilters({ ...query, page: query.p });
+    if (query.order) {
+      const detail = parseOrderDetailRow([{
+        ...rows[0],
+        environment: "live",
+        subtotal_paise: 69800,
+        order_status: "paid",
+        payment_status: "captured",
+        razorpay_order_id: "order_PqR7sT9uVwXy12",
+        razorpay_payment_id: "pay_PqR8aBcDeFgH34",
+        refund_amount_paise: null,
+        platform_commission_amount_paise: 2792,
+        email_status: "delivered",
+        email_delivered_at: rows[0]?.paid_at,
+        items: [
+          { order_item_id: "i1", product_id: "p5", name: "Colour Theory Mini Course Notes", category: "Education & Learning", original_price_paise: null, unit_price_paise: 19900, quantity: 1, line_total_paise: 19900, delivery_status: "ready", download_count: 1, max_downloads: 3, expires_at: "2026-12-05T09:16:00Z", entitlement_status: "active" },
+          { order_item_id: "i2", product_id: "p1", name: "Sketch Daily: 30-Day Drawing Workbook", category: "Education & Learning", original_price_paise: 79900, unit_price_paise: 49900, quantity: 1, line_total_paise: 49900, delivery_status: "ready", download_count: 3, max_downloads: 3, expires_at: "2026-12-05T09:16:00Z", entitlement_status: "active" },
+        ],
+        activity: [{ type: "download_links_resent", created_at: "2026-11-28T14:02:00Z" }],
+      }]);
+      content = detail ? <CreatorOrderDetail order={detail} resend={query.resend as ResendOutcome | undefined} /> : null;
+    } else {
+      const list = parseOrderListRows(rows);
+      content = <CreatorOrders orders={list.orders} total={list.total} filters={filters} environment="live" />;
+    }
   } else if (page === "help") {
     content = <DashboardHelpPage />;
   } else if (page === "instagram") {
