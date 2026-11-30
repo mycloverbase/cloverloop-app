@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { creatorAgreementIsAccepted } from "@/lib/account/creator-agreement-consent";
+import { isTransactionalEmailConfigured, sendTransactionalEmail } from "@/lib/email/send";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import {
@@ -76,14 +77,9 @@ export async function createCreatorSupportRequestAction(
   }
 
   let notificationWarning: string | undefined;
-  const apiKey = process.env.RESEND_API_KEY;
-  const from = process.env.RESEND_FROM_EMAIL;
   const supportEmail = process.env.NEXT_PUBLIC_SUPPORT_EMAIL?.trim() || "info@cloverloop.in";
-  if (!apiKey || !from) {
-    console.error("Support request email delivery is not configured.", {
-      apiKeyConfigured: Boolean(apiKey),
-      senderConfigured: Boolean(from),
-    });
+  if (!isTransactionalEmailConfigured()) {
+    console.error("Support request email delivery is not configured.");
     notificationWarning = "Your request was saved, but the support team could not be notified by email. Please email info@cloverloop.in and include your reference.";
   } else {
     const answersText = parsed.value.answers
@@ -92,39 +88,27 @@ export async function createCreatorSupportRequestAction(
     const attachmentText = parsed.value.attachmentPaths.length
       ? `Private screenshot references:\n${parsed.value.attachmentPaths.join("\n")}`
       : "No screenshots attached.";
-    try {
-      const response = await fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${apiKey}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          from,
-          to: [supportEmail],
-          ...(auth.user.email ? { reply_to: auth.user.email } : {}),
-          subject: `Support request ${requestReference}: ${category.title}`,
-          text: [
-            `Reference: ${requestReference}`,
-            `Category: ${category.title}`,
-            `Creator account: ${auth.user.email ?? "Email unavailable"}`,
-            "",
-            answersText,
-            "",
-            parsed.value.additionalInformation
-              ? `Additional information:\n${parsed.value.additionalInformation}`
-              : "No additional information.",
-            "",
-            attachmentText,
-          ].join("\n"),
-        }),
-      });
-      if (!response.ok) {
-        console.error("The email provider rejected a creator support notification.", { status: response.status });
-        notificationWarning = "Your request was saved, but the support team could not be notified by email. Please email info@cloverloop.in and include your reference.";
-      }
-    } catch (emailError) {
-      console.error("Could not send a creator support notification.", emailError);
+    const sent = await sendTransactionalEmail({
+      to: supportEmail,
+      replyTo: auth.user.email ?? null,
+      subject: `Support request ${requestReference}: ${category.title}`,
+      text: [
+        `Reference: ${requestReference}`,
+        `Category: ${category.title}`,
+        `Creator account: ${auth.user.email ?? "Email unavailable"}`,
+        "",
+        answersText,
+        "",
+        parsed.value.additionalInformation
+          ? `Additional information:\n${parsed.value.additionalInformation}`
+          : "No additional information.",
+        "",
+        attachmentText,
+      ].join("\n"),
+      template: "creator_support_request",
+    });
+    if (!sent.ok) {
+      console.error("A creator support notification was not accepted.", { reason: sent.reason, status: sent.status });
       notificationWarning = "Your request was saved, but the support team could not be notified by email. Please email info@cloverloop.in and include your reference.";
     }
   }

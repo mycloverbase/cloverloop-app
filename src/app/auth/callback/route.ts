@@ -76,9 +76,12 @@ export async function GET(request: NextRequest) {
     agreementAccepted = await creatorAgreementIsAccepted(supabase);
   }
 
-  if (agreementAccepted && marketingConsent !== null) {
+  // Only an explicit opt-in is recorded here. An unticked box means "no new consent", never an
+  // opt-out of an existing preference (that is changed in Account settings or by unsubscribing).
+  if (agreementAccepted && marketingConsent === true) {
     const { error: consentError } = await supabase.rpc("save_my_marketing_consent", {
-      requested_consent: marketingConsent,
+      requested_consent: true,
+      consent_source: user?.app_metadata?.provider === "google" ? "signup_google" : "signup_email",
     });
     if (consentError) {
       console.error("Could not save marketing consent after authentication.", consentError);

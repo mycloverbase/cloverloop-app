@@ -106,6 +106,9 @@ function parseProductInput(value: unknown): ProductInput | null {
 
 function productErrorMessage(error: { code?: string; message?: string }): string {
   const message = error.message ?? "";
+  if (message.includes("product_unpublished_by_admin")) {
+    return "CloverLoop has unpublished this product, so it can't be made live. Contact support if you think this is a mistake.";
+  }
   if (message.includes("Free product listing limit reached")) {
     return "You have reached the Lead Magnet listing limit on your current plan. Upgrade to Creator to add more listings.";
   }

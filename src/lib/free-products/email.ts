@@ -1,5 +1,6 @@
 import "server-only";
 import { createHash } from "node:crypto";
+import { isTransactionalEmailConfigured, sendTransactionalEmail } from "@/lib/email/send";
 import { SITE_URL } from "@/lib/site";
 
 function escapeHtml(value: string): string {
@@ -79,38 +80,22 @@ The CloverLoop team`,
 }
 
 export async function sendFreeProductEmail(input: FreeProductEmailInput): Promise<boolean> {
-  const apiKey = process.env.RESEND_API_KEY;
-  const from = process.env.RESEND_FROM_EMAIL;
-  if (!apiKey || !from) {
+  if (!isTransactionalEmailConfigured()) {
     console.error("Free product email delivery is not configured.");
     return false;
   }
-
-  let response: Response;
-  try {
-    const email = getFreeProductEmail(input);
-    response = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-        "Idempotency-Key": `free-product-${createHash("sha256").update(input.token).digest("hex")}`,
-      },
-      body: JSON.stringify({
-        from,
-        to: [input.email],
-        reply_to: "info@cloverloop.in",
-        subject: email.subject,
-        html: email.html,
-        text: email.text,
-      }),
-    });
-  } catch (error) {
-    console.error("Could not reach Resend for free product delivery.", error);
-    return false;
-  }
-  if (!response.ok) {
-    console.error("Resend rejected free product delivery.", { status: response.status });
+  const email = getFreeProductEmail(input);
+  const result = await sendTransactionalEmail({
+    to: input.email,
+    replyTo: "info@cloverloop.in",
+    subject: email.subject,
+    html: email.html,
+    text: email.text,
+    template: "free_product_delivery",
+    idempotencyKey: `free-product-${createHash("sha256").update(input.token).digest("hex")}`,
+  });
+  if (!result.ok) {
+    console.error("Free product delivery email was not accepted.", { reason: result.reason, status: result.status });
     return false;
   }
   return true;

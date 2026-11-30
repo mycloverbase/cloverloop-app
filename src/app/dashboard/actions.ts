@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { isTransactionalEmailConfigured, sendTransactionalEmail } from "@/lib/email/send";
 import { creatorAgreementIsAccepted } from "@/lib/account/creator-agreement-consent";
 import { normalizeProfileBio, PROFILE_BIO_MAX_LENGTH } from "@/lib/account/profile-bio";
 import { removeCreatorAvatarStorefrontAsset, uploadCreatorAvatarStorefrontAsset } from "@/lib/account/profile-photo-storage";
@@ -248,10 +249,8 @@ export async function saveNotificationPreferencesAction(formData: FormData): Pro
     .update({
       product_announcements: formData.get("product_announcements") === "on",
       marketing_emails: marketingEmails,
-      marketing_consent_at:
-        marketingEmails && !currentProfile?.marketing_emails
-          ? new Date().toISOString()
-          : currentProfile?.marketing_consent_at ?? null,
+      // Consent and unsubscribe times are set by the database when the choice changes.
+      ...(marketingEmails && !currentProfile?.marketing_emails ? { marketing_consent_source: "account_settings" } : {}),
     })
     .eq("user_id", auth.userId)
     .select("user_id")
@@ -357,13 +356,10 @@ export async function submitCreatorFeedbackAction(formData: FormData): Promise<A
   }
   const auth = await getAuthenticatedClient();
   if (!auth.ok) return auth.result;
-  const apiKey = process.env.RESEND_API_KEY;
-  const from = process.env.RESEND_FROM_EMAIL;
   const supportEmail = process.env.NEXT_PUBLIC_SUPPORT_EMAIL?.trim();
-  if (!apiKey || !from || !supportEmail) {
+  if (!isTransactionalEmailConfigured() || !supportEmail) {
     console.error("Creator feedback email delivery is not configured.", {
-      apiKeyConfigured: Boolean(apiKey),
-      senderConfigured: Boolean(from),
+      senderConfigured: isTransactionalEmailConfigured(),
       recipientConfigured: Boolean(supportEmail),
     });
     return { ok: false, message: "Feedback email delivery is not configured. Please try again later." };
@@ -379,31 +375,15 @@ export async function submitCreatorFeedbackAction(formData: FormData): Promise<A
     return { ok: false, message: "Your feedback could not be submitted. Please try again." };
   }
 
-  let emailResponse: Response;
-  try {
-    emailResponse = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        from,
-        to: [supportEmail],
-        ...(auth.userEmail ? { reply_to: auth.userEmail } : {}),
-        subject: `Creator feedback: ${category}`,
-        text: `Topic: ${category}\nFrom: ${auth.userEmail ?? "Creator account"}\n\n${message}`,
-      }),
-    });
-  } catch (emailError) {
-    console.error("Could not reach the email provider for creator feedback.", emailError);
-    return {
-      ok: false,
-      message: "Your feedback was saved, but we couldn't notify the support team by email. Please contact support directly.",
-    };
-  }
-  if (!emailResponse.ok) {
-    console.error("The email provider rejected creator feedback.", { status: emailResponse.status });
+  const sent = await sendTransactionalEmail({
+    to: supportEmail,
+    replyTo: auth.userEmail ?? null,
+    subject: `Creator feedback: ${category}`,
+    text: `Topic: ${category}\nFrom: ${auth.userEmail ?? "Creator account"}\n\n${message}`,
+    template: "creator_feedback",
+  });
+  if (!sent.ok) {
+    console.error("Creator feedback notification was not accepted.", { reason: sent.reason, status: sent.status });
     return {
       ok: false,
       message: "Your feedback was saved, but we couldn't notify the support team by email. Please contact support directly.",

@@ -1,0 +1,137 @@
+/* Login and sign-up: progressive disclosure for email authentication. */
+
+.auth-form-wrap .auth-divider {
+  margin-block: 18px;
+}
+
+.auth-email-toggle {
+  display: inline-flex;
+  width: 100%;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border: 1px solid #dbe1dc;
+  border-radius: 6px;
+  padding: 0 14px;
+  background: white;
+  color: #334138;
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 150ms ease, border-color 150ms ease;
+}
+
+.auth-email-toggle:hover {
+  background: #f8faf8;
+}
+
+.auth-email-toggle:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
+.auth-email-toggle.is-open {
+  border-color: #b9cbbd;
+  background: #f6f9f5;
+}
+
+.auth-email-chevron {
+  margin-left: 2px;
+  transition: transform 180ms ease;
+}
+
+.auth-email-toggle.is-open .auth-email-chevron {
+  transform: rotate(180deg);
+}
+
+.auth-form.auth-email-panel {
+  margin-top: 16px;
+  animation: auth-email-in 180ms ease-out;
+}
+
+.auth-form.auth-email-panel[hidden] {
+  display: none;
+}
+
+@keyframes auth-email-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-form.auth-email-panel,
+  .auth-email-chevron {
+    animation: none;
+    transition: none;
+  }
+}
+
+.auth-form input[aria-invalid="true"] {
+  border-color: #c2410c;
+}
+
+.auth-field-error {
+  margin-top: -2px;
+  color: #a3332d;
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.auth-form-wrap .auth-consent-group {
+  display: grid;
+  gap: 8px;
+  margin-top: 20px;
+  border-top: 1px solid #e8ece8;
+  padding-top: 16px;
+}
+
+.auth-form-wrap .auth-consent-group .auth-legal-consent,
+.auth-form-wrap .auth-consent-group .auth-marketing-consent {
+  margin-top: 0;
+}
+
+.auth-form-wrap .auth-consent-group label:not(:first-child) {
+  margin-top: 2px;
+}
+
+.auth-general-error {
+  margin-top: 14px;
+}
+
+.auth-email-panel .auth-consent-group {
+  margin-top: 6px;
+  margin-bottom: 4px;
+}
+
+/* Outside the email form the consent group still needs the form checkbox styles. */
+.auth-form-wrap > .auth-consent-group .auth-legal-consent,
+.auth-form-wrap > .auth-consent-group .auth-marketing-consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  color: #536158;
+  font-size: 0.84rem;
+  line-height: 1.5;
+}
+
+.auth-form-wrap > .auth-consent-group input[type="checkbox"] {
+  flex: 0 0 18px;
+  width: 18px;
+  min-height: 18px;
+  margin: 2px 0 0;
+  accent-color: var(--green);
+}
+
+.auth-form-wrap > .auth-consent-group .auth-agreement-link {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: #236449;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}

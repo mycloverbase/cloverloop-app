@@ -499,3 +499,105 @@ main.free-product-download-page .free-product-download-card .button {
     transition-duration: 0ms !important;
   }
 }
+
+/* ---------- Product pricing: original + selling price with live discount ---------- */
+
+.creator-dashboard .product-price-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 260px));
+  gap: 0 16px;
+  align-items: start;
+}
+
+.creator-dashboard .product-price-pair .product-price-field {
+  max-width: none;
+}
+
+.creator-dashboard .product-price-preview {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  align-items: baseline;
+  gap: 6px 10px;
+  margin: 14px 0 0;
+  border: 1px solid #e1e8e1;
+  border-radius: 9px;
+  padding: 10px 12px;
+  background: #f7f9f6;
+  color: #3f4a43;
+  font-size: 0.88rem;
+}
+
+.creator-dashboard .product-price-preview.is-invalid {
+  border-color: #f4d3c2;
+  background: #fff6f0;
+  color: #9a3412;
+}
+
+.creator-dashboard .product-price-preview-label {
+  color: #66776c;
+  font-size: 0.8rem;
+}
+
+.creator-dashboard .product-price-preview s {
+  color: #7a857e;
+}
+
+.creator-dashboard .product-price-preview strong {
+  color: #173a2d;
+  font-size: 1.05rem;
+}
+
+.creator-dashboard .product-price-preview-badge {
+  border-radius: 999px;
+  padding: 2px 9px;
+  background: #1b4332;
+  color: #fff;
+  font-size: 0.74rem;
+  font-weight: 750;
+  letter-spacing: 0.02em;
+}
+
+.creator-dashboard .product-price-remove {
+  margin-left: auto;
+  border: 0;
+  padding: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+@media (max-width: 640px) {
+  .creator-dashboard .product-price-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------- Sidebar: BETA badge on early features ---------- */
+
+.creator-dashboard .dashboard-nav-beta {
+  margin-left: auto;
+  border: 1px solid #cfe0d3;
+  border-radius: 999px;
+  padding: 1px 7px;
+  background: #f1f7f2;
+  color: #2f6b4a;
+  font-size: 0.62rem;
+  font-weight: 750;
+  letter-spacing: 0.06em;
+  line-height: 1.5;
+}
+
+.creator-dashboard .dashboard-nav-link.active .dashboard-nav-beta {
+  border-color: #b7d0bd;
+  background: #fff;
+}
+
+.creator-dashboard .dashboard-mobile-more-menu .dashboard-nav-beta {
+  margin-left: 6px;
+}

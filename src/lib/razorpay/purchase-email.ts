@@ -1,6 +1,7 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import type { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { isTransactionalEmailConfigured, resendFailureCode, sendTransactionalEmail } from "@/lib/email/send";
 import { SITE_URL } from "@/lib/site";
 
 type AdminClient = NonNullable<ReturnType<typeof createSupabaseAdminClient>>;
@@ -54,8 +55,7 @@ function downloadSecret(): string | null {
 
 export function isRazorpayPurchaseEmailDeliveryConfigured(): boolean {
   return Boolean(
-    process.env.RESEND_API_KEY?.trim() &&
-    process.env.RESEND_FROM_EMAIL?.trim() &&
+    isTransactionalEmailConfigured() &&
     downloadSecret(),
   );
 }
@@ -410,12 +410,7 @@ async function failDelivery(admin: AdminClient, job: PurchaseEmailJob, errorCode
   return false;
 }
 
-async function sendJob(
-  admin: AdminClient,
-  job: PurchaseEmailJob,
-  apiKey: string,
-  from: string,
-): Promise<boolean> {
+async function sendJob(admin: AdminClient, job: PurchaseEmailJob): Promise<boolean> {
   let email: { subject: string; html: string; text: string };
   if (job.items.length) {
     // Orders created by the cart checkout: one secure link per purchased product.
@@ -441,44 +436,22 @@ async function sendJob(
     }
     email = getEmail(job, getDownloadLink(job.order_id, expirySeconds, signature));
   }
-  let response: Response;
-  try {
-    response = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-        "Idempotency-Key": `purchase-${job.order_id}-${job.delivery_generation}`,
-      },
-      body: JSON.stringify({
-        from,
-        to: [job.customer_email],
-        reply_to: process.env.NEXT_PUBLIC_SUPPORT_EMAIL?.trim() || "info@cloverloop.in",
-        subject: email.subject,
-        html: email.html,
-        text: email.text,
-        tags: [{ name: "cloverloop_order_id", value: job.order_id }],
-      }),
-    });
-  } catch {
-    console.error("Could not reach Resend for purchase email delivery.");
-    return failDelivery(admin, job, "resend_network_error");
-  }
-  if (!response.ok) {
-    console.error("Resend rejected purchase email delivery.", { status: response.status });
-    return failDelivery(admin, job, `resend_http_${response.status}`);
-  }
-
-  let result: unknown;
-  try {
-    result = await response.json();
-  } catch {
-    console.error("Resend returned an invalid purchase email response.");
-    return failDelivery(admin, job, "invalid_resend_response");
-  }
-  if (!isRecord(result) || typeof result.id !== "string" || result.id.length > 200) {
-    console.error("Resend returned an invalid purchase email response.");
-    return failDelivery(admin, job, "invalid_resend_response");
+  const result = await sendTransactionalEmail(
+    {
+      to: job.customer_email,
+      replyTo: process.env.NEXT_PUBLIC_SUPPORT_EMAIL?.trim() || "info@cloverloop.in",
+      subject: email.subject,
+      html: email.html,
+      text: email.text,
+      template: job.items.length > 1 ? "purchase_delivery_cart" : "purchase_delivery",
+      idempotencyKey: `purchase-${job.order_id}-${job.delivery_generation}`,
+      tags: [{ name: "cloverloop_order_id", value: job.order_id }],
+    },
+    { log: admin as never },
+  );
+  if (!result.ok) {
+    console.error("Purchase email delivery was not accepted.", { reason: result.reason, status: result.status });
+    return failDelivery(admin, job, resendFailureCode(result));
   }
   return finishDelivery(admin, job.order_id, job.delivery_generation, "accepted", result.id, null);
 }
@@ -488,9 +461,7 @@ export async function processRazorpayPurchaseEmailQueue(
   orderId: string | null = null,
   batchSize = 5,
 ): Promise<{ claimed: number; accepted: number; failed: number }> {
-  const apiKey = process.env.RESEND_API_KEY?.trim();
-  const from = process.env.RESEND_FROM_EMAIL?.trim();
-  if (!apiKey || !from || !isRazorpayPurchaseEmailDeliveryConfigured()) {
+  if (!isRazorpayPurchaseEmailDeliveryConfigured()) {
     console.error("Purchase email delivery is not configured.");
     return { claimed: 0, accepted: 0, failed: 0 };
   }
@@ -532,7 +503,7 @@ export async function processRazorpayPurchaseEmailQueue(
       );
     }
   }
-  const results = await Promise.all(validJobs.map((job) => sendJob(admin, job, apiKey, from)));
+  const results = await Promise.all(validJobs.map((job) => sendJob(admin, job)));
   return {
     claimed: validJobs.length,
     accepted: results.filter(Boolean).length,

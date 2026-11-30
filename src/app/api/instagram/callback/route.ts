@@ -15,7 +15,7 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 function dashboardRedirect(request: NextRequest, result: string) {
-  const response = NextResponse.redirect(new URL(`/dashboard/instagram-automations?instagram=${result}`, request.url));
+  const response = NextResponse.redirect(new URL(`/dashboard/auto-dm?instagram=${result}`, request.url));
   response.headers.set("Cache-Control", "no-store");
   response.headers.set("Referrer-Policy", "no-referrer");
   response.headers.set("X-Robots-Tag", "noindex, nofollow");
@@ -31,7 +31,7 @@ function dashboardRedirect(request: NextRequest, result: string) {
 
 function agreementAcceptanceRedirect(request: NextRequest) {
   const destination = new URL("/creator-agreement/accept", request.url);
-  destination.searchParams.set("next", "/dashboard/instagram-automations");
+  destination.searchParams.set("next", "/dashboard/auto-dm");
   const response = NextResponse.redirect(destination);
   response.headers.set("Cache-Control", "no-store");
   response.headers.set("Referrer-Policy", "no-referrer");

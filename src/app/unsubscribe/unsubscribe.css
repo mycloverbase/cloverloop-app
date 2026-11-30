@@ -1,0 +1,51 @@
+.unsubscribe-page {
+  display: grid;
+  min-height: 100vh;
+  align-content: start;
+  justify-items: center;
+  gap: 28px;
+  padding: clamp(32px, 8vw, 80px) 20px;
+  background: #f6f4ec;
+}
+
+.unsubscribe-card {
+  display: grid;
+  gap: 12px;
+  width: min(520px, 100%);
+  border: 1px solid #d3dbc8;
+  border-radius: 16px;
+  padding: clamp(22px, 4vw, 32px);
+  background: #fbfaf5;
+  color: #14382b;
+}
+
+.unsubscribe-card h1 {
+  margin: 0;
+  font-size: 1.5rem;
+}
+
+.unsubscribe-card p {
+  margin: 0;
+  color: #3f4a43;
+  line-height: 1.55;
+}
+
+.unsubscribe-card form {
+  margin-top: 6px;
+}
+
+.unsubscribe-card .button {
+  width: fit-content;
+}
+
+.unsubscribe-note {
+  font-size: 0.86rem;
+}
+
+.unsubscribe-error {
+  border-radius: 9px;
+  padding: 9px 12px;
+  background: #fff1e6;
+  color: #9a3412 !important;
+  font-weight: 600;
+}

@@ -1,18 +1,20 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { ArrowRight, LoaderCircle } from "lucide-react";
+import { ArrowRight, ChevronDown, LoaderCircle, Mail } from "lucide-react";
 import { track } from "@/lib/analytics";
 import { createAuthCallbackUrl } from "@/lib/auth-callback-url";
 import { safeInternalPath } from "@/lib/auth-redirect";
+import { describeAuthError, validateAuthFields, type AuthFieldErrors } from "@/lib/auth-form-validation";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import {
   acceptCreatorAgreementAction,
   issueCreatorAgreementAcceptanceProofAction,
   recordCreatorAgreementAcceptanceAction,
 } from "@/app/creator-agreement/actions";
+import "./auth-form.css";
 
 type AuthMode = "login" | "signup";
 const AUTH_FLOW_KEY = "cloverloop-auth-flow";
@@ -21,19 +23,25 @@ const AUTH_METHOD_KEY = "cloverloop-auth-method";
 export function AuthForm({ mode }: { mode: AuthMode }) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const formId = useId();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [marketingConsent, setMarketingConsent] = useState(true);
-  const [marketingConsentTouched, setMarketingConsentTouched] = useState(false);
+  // Marketing consent is an explicit choice: never preselected.
+  const [marketingConsent, setMarketingConsent] = useState(false);
   const [agreementAccepted, setAgreementAccepted] = useState(false);
   const [ageConfirmed, setAgeConfirmed] = useState(false);
   const [agreementError, setAgreementError] = useState("");
   const [ageError, setAgeError] = useState("");
-  const [pending, setPending] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<AuthFieldErrors>({});
+  const [emailOpen, setEmailOpen] = useState(false);
+  const [pending, setPending] = useState<"" | "email" | "google">("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [agreementOpen, setAgreementOpen] = useState(false);
   const agreementDialogRef = useRef<HTMLDialogElement>(null);
+  const emailInputRef = useRef<HTMLInputElement>(null);
+  const consentRef = useRef<HTMLDivElement>(null);
+  const submittingRef = useRef(false);
   const callbackError = searchParams.get("error");
   const consentRequired = searchParams.get("consent") === "required";
   const accountDeleted = mode === "login" && searchParams.get("account") === "deleted";
@@ -47,6 +55,8 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
   const onboardingPath = storefrontUsername
     ? `/onboarding?flow=signup&username=${encodeURIComponent(storefrontUsername)}`
     : "/onboarding?flow=signup";
+  const busy = pending !== "";
+  const panelId = `${formId}-email`;
 
   useEffect(() => {
     const dialog = agreementDialogRef.current;
@@ -55,15 +65,6 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
     if (!agreementOpen && dialog.open) dialog.close();
   }, [agreementOpen]);
 
-  function validateCreatorConsent() {
-    const hasAgreement = agreementAccepted;
-    const hasAgeConfirmation = ageConfirmed;
-    setAgreementError(hasAgreement ? "" : "Please accept the Creator Agreement to continue.");
-    setAgeError(hasAgeConfirmation ? "" : "Please confirm that you are at least 18 years old to continue.");
-    setError("");
-    return hasAgreement && hasAgeConfirmation;
-  }
-
   useEffect(() => {
     if (callbackError === "callback" || callbackError === "configuration" || callbackError === "consent") {
       window.localStorage.removeItem(AUTH_FLOW_KEY);
@@ -71,29 +72,63 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
     }
   }, [callbackError]);
 
-  async function submit(event: React.FormEvent<HTMLFormElement>) {
+  useEffect(() => {
+    if (emailOpen) emailInputRef.current?.focus();
+  }, [emailOpen]);
+
+  function validateCreatorConsent() {
+    setAgreementError(agreementAccepted ? "" : "Please accept the Creator Agreement to continue.");
+    setAgeError(ageConfirmed ? "" : "Please confirm that you are at least 18 years old to continue.");
+    setError("");
+    const ok = agreementAccepted && ageConfirmed;
+    if (!ok) {
+      consentRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      consentRef.current?.querySelector<HTMLInputElement>("input[aria-invalid='true'], input:not(:checked)")?.focus();
+    }
+    return ok;
+  }
+
+  function clearAuthFlow() {
+    window.localStorage.removeItem(AUTH_FLOW_KEY);
+    window.localStorage.removeItem(AUTH_METHOD_KEY);
+  }
+
+  async function finishAgreement(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (consentRequired) {
-      if (!validateCreatorConsent()) return;
-      setPending(true);
-      try {
-        const acceptance = await acceptCreatorAgreementAction(agreementAccepted, ageConfirmed);
-        if (!acceptance.ok) {
-          setError(acceptance.message);
-          return;
-        }
-        router.replace(safeInternalPath(searchParams.get("next")));
-        router.refresh();
-      } catch (acceptanceError) {
-        console.error("Could not complete Creator Agreement acceptance after Google sign-in.", acceptanceError);
-        setError("Agreement acceptance could not be recorded. Please try again.");
-      } finally {
-        setPending(false);
+    if (submittingRef.current || !validateCreatorConsent()) return;
+    submittingRef.current = true;
+    setPending("email");
+    try {
+      const acceptance = await acceptCreatorAgreementAction(agreementAccepted, ageConfirmed);
+      if (!acceptance.ok) {
+        setError(acceptance.message);
+        return;
+      }
+      router.replace(safeInternalPath(searchParams.get("next")));
+      router.refresh();
+    } catch (acceptanceError) {
+      console.error("Could not complete Creator Agreement acceptance after Google sign-in.", acceptanceError);
+      setError("Agreement acceptance could not be recorded. Please try again.");
+    } finally {
+      submittingRef.current = false;
+      setPending("");
+    }
+  }
+
+  async function submitEmail(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (submittingRef.current) return;
+    const errors = validateAuthFields(mode, email, password);
+    setFieldErrors(errors);
+    const consentOk = mode === "signup" ? validateCreatorConsent() : true;
+    if (Object.keys(errors).length || !consentOk) {
+      if (errors.email || errors.password) {
+        document.getElementById(errors.email ? `${formId}-email-input` : `${formId}-password-input`)?.focus();
       }
       return;
     }
-    if (mode === "signup" && !validateCreatorConsent()) return;
-    setPending(true);
+    submittingRef.current = true;
+    setPending("email");
     setError("");
     setMessage("");
     try {
@@ -107,13 +142,13 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
           return;
         }
         const { data, error: authError } = await supabase.auth.signUp({
-          email,
+          email: email.trim(),
           password,
           options: {
             data: {
               ...(storefrontUsername ? { storefront_username: storefrontUsername } : {}),
               marketing_emails: marketingConsent,
-              ...(marketingConsent ? { marketing_consent_at: new Date().toISOString() } : {}),
+              ...(marketingConsent ? { marketing_consent_at: new Date().toISOString(), marketing_consent_source: "signup_email" } : {}),
             },
             emailRedirectTo: createAuthCallbackUrl(window.location.origin, onboardingPath, marketingConsent),
           },
@@ -129,12 +164,16 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
             router.refresh();
             return;
           }
+          if (marketingConsent) {
+            const { error: consentError } = await supabase.rpc("save_my_marketing_consent", {
+              requested_consent: true,
+              consent_source: "signup_email",
+            });
+            if (consentError) console.error("Could not record marketing consent after sign-up.", { code: consentError.code });
+          }
           let referralSaved = true;
           try {
-            const referralResponse = await fetch("/api/founder-referral", {
-              method: "POST",
-              cache: "no-store",
-            });
+            const referralResponse = await fetch("/api/founder-referral", { method: "POST", cache: "no-store" });
             referralSaved = referralResponse.ok;
           } catch (referralError) {
             console.error("Could not finish founder referral attribution after account creation.", referralError);
@@ -148,31 +187,28 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
         }
         setMessage("Check your email for a verification link to finish creating your account.");
       } else {
-        const { error: authError } = await supabase.auth.signInWithPassword({ email, password });
+        const { error: authError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
         if (authError) throw authError;
-        if (marketingConsentTouched) {
-          const { error: consentError } = await supabase.rpc("save_my_marketing_consent", {
-            requested_consent: marketingConsent,
-          });
-          if (consentError) throw new Error("You are signed in, but your marketing preference could not be saved. Update it in Account settings.");
-        }
-        const next = searchParams.get("next");
-        router.replace(safeInternalPath(next));
+        router.replace(safeInternalPath(searchParams.get("next")));
         router.refresh();
         return;
       }
     } catch (authError) {
-      window.localStorage.removeItem(AUTH_FLOW_KEY);
-      window.localStorage.removeItem(AUTH_METHOD_KEY);
-      setError(authError instanceof Error ? authError.message : "Authentication could not be completed. Please try again.");
+      clearAuthFlow();
+      const described = describeAuthError(mode, authError);
+      if (described.field) setFieldErrors({ [described.field]: described.message });
+      else setError(described.message);
     } finally {
-      setPending(false);
+      submittingRef.current = false;
+      setPending("");
     }
   }
 
   async function signInWithGoogle() {
+    if (submittingRef.current) return;
     if (mode === "signup" && !validateCreatorConsent()) return;
-    setPending(true);
+    submittingRef.current = true;
+    setPending("google");
     setError("");
     try {
       const supabase = createSupabaseBrowserClient();
@@ -186,26 +222,26 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
         : null;
       if (proofResult && !proofResult.ok) {
         setError(proofResult.message);
-        setPending(false);
+        submittingRef.current = false;
+        setPending("");
         return;
       }
+      // Sign-up records the explicit choice; log-in never changes an existing preference.
       const callbackUrl = createAuthCallbackUrl(
         window.location.origin,
         safeNext,
-        mode === "signup" ? marketingConsent : marketingConsentTouched ? marketingConsent : undefined,
+        mode === "signup" ? marketingConsent : undefined,
       );
       const { error: authError } = await supabase.auth.signInWithOAuth({
         provider: "google",
-        options: {
-          redirectTo: callbackUrl,
-        },
+        options: { redirectTo: callbackUrl },
       });
       if (authError) throw authError;
     } catch (authError) {
-      window.localStorage.removeItem(AUTH_FLOW_KEY);
-      window.localStorage.removeItem(AUTH_METHOD_KEY);
+      clearAuthFlow();
       setError(authError instanceof Error ? authError.message : "Google sign-in could not be started.");
-      setPending(false);
+      submittingRef.current = false;
+      setPending("");
     }
   }
 
@@ -217,7 +253,67 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
         ? "Authentication is not configured yet. Contact the CloverLoop team."
         : callbackError === "consent"
           ? "Your marketing preference could not be saved. Please sign in again and update it in Account settings."
-        : "");
+          : "");
+
+  const creatorConsents = (
+    <>
+      <label className="auth-legal-consent">
+        <input
+          type="checkbox"
+          name="creator_agreement_accepted"
+          checked={agreementAccepted}
+          aria-describedby={agreementError ? "creator-agreement-error" : undefined}
+          aria-invalid={Boolean(agreementError)}
+          onChange={(event) => {
+            setAgreementAccepted(event.target.checked);
+            if (event.target.checked) setAgreementError("");
+          }}
+        />
+        <span>
+          I agree to the{" "}
+          <button type="button" className="auth-agreement-link" onClick={() => setAgreementOpen(true)}>
+            CloverLoop Creator Agreement
+          </button>.
+        </span>
+      </label>
+      {agreementError ? (
+        <small id="creator-agreement-error" className="auth-consent-error" role="alert">{agreementError}</small>
+      ) : null}
+      <label className="auth-legal-consent auth-age-consent">
+        <input
+          type="checkbox"
+          name="age_confirmed"
+          checked={ageConfirmed}
+          aria-describedby={ageError ? "creator-age-error" : undefined}
+          aria-invalid={Boolean(ageError)}
+          onChange={(event) => {
+            setAgeConfirmed(event.target.checked);
+            if (event.target.checked) setAgeError("");
+          }}
+        />
+        <span>I confirm that I am at least 18 years old.</span>
+      </label>
+      {ageError ? (
+        <small id="creator-age-error" className="auth-consent-error" role="alert">{ageError}</small>
+      ) : null}
+    </>
+  );
+
+  // Shared by Google and email sign-up: below the choices, or inside the email form when it is open.
+  const signupConsents = (
+    <div ref={consentRef} className="auth-consent-group">
+      {creatorConsents}
+      <label className="auth-marketing-consent">
+        <input
+          type="checkbox"
+          name="marketing_consent"
+          checked={marketingConsent}
+          onChange={(event) => setMarketingConsent(event.target.checked)}
+        />
+        <span>Send me occasional news about CloverLoop plans, updates and resources. Optional, and you can unsubscribe at any time.</span>
+      </label>
+    </div>
+  );
 
   return (
     <div className="auth-form-wrap">
@@ -232,117 +328,109 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
           Your selected store address: <strong>cloverloop.in/{storefrontUsername}</strong>
         </p>
       )}
-      {!consentRequired ? (
-        <>
-          <button type="button" className="google-button" disabled={pending} onClick={signInWithGoogle}>
-            <GoogleMark /> Continue with Google
+
+      {consentRequired ? (
+        <form className="auth-form" onSubmit={finishAgreement}>
+          <p className="form-message">Confirm your agreement and age to finish setting up your account.</p>
+          <div ref={consentRef} className="auth-consent-group">{creatorConsents}</div>
+          {visibleError && <p className="form-message form-error" role="alert">{visibleError}</p>}
+          <button type="submit" className="button auth-submit" disabled={busy}>
+            {busy ? <LoaderCircle className="spin" size={18} aria-hidden="true" /> : null}
+            Continue <ArrowRight size={17} aria-hidden="true" />
           </button>
-          <div className="auth-divider"><span>or continue with email</span></div>
-        </>
+        </form>
       ) : (
-        <p className="form-message">
-          Confirm your agreement and age to finish setting up your account.
-        </p>
-      )}
-      <form className="auth-form" onSubmit={submit}>
-        {!consentRequired ? (
-          <>
-            <label htmlFor="email">Email address</label>
+        <>
+          <button type="button" className="google-button" disabled={busy} onClick={signInWithGoogle}>
+            {pending === "google" ? <LoaderCircle className="spin" size={18} aria-hidden="true" /> : <GoogleMark />}
+            Continue with Google
+          </button>
+          <div className="auth-divider"><span>or</span></div>
+          <button
+            type="button"
+            className={`auth-email-toggle${emailOpen ? " is-open" : ""}`}
+            aria-expanded={emailOpen}
+            aria-controls={panelId}
+            disabled={busy}
+            onClick={() => {
+              setEmailOpen((open) => !open);
+              setFieldErrors({});
+            }}
+          >
+            <Mail size={18} aria-hidden="true" />
+            Continue with Email
+            <ChevronDown className="auth-email-chevron" size={17} aria-hidden="true" />
+          </button>
+
+          <form
+            id={panelId}
+            className="auth-form auth-email-panel"
+            onSubmit={submitEmail}
+            noValidate
+            hidden={!emailOpen}
+          >
+            <label htmlFor={`${formId}-email-input`}>Email address</label>
             <input
-              id="email"
+              ref={emailInputRef}
+              id={`${formId}-email-input`}
               name="email"
               type="email"
+              inputMode="email"
               autoComplete="email"
               required
               value={email}
-              onChange={(event) => setEmail(event.target.value)}
+              aria-invalid={Boolean(fieldErrors.email)}
+              aria-describedby={fieldErrors.email ? `${formId}-email-error` : undefined}
+              onChange={(event) => {
+                setEmail(event.target.value);
+                if (fieldErrors.email) setFieldErrors((current) => ({ ...current, email: undefined }));
+              }}
             />
-            <label htmlFor="password">Password</label>
+            {fieldErrors.email ? (
+              <small id={`${formId}-email-error`} className="auth-field-error" role="alert">{fieldErrors.email}</small>
+            ) : null}
+            <label htmlFor={`${formId}-password-input`}>Password</label>
             <input
-              id="password"
+              id={`${formId}-password-input`}
               name="password"
               type="password"
               autoComplete={mode === "signup" ? "new-password" : "current-password"}
-              minLength={8}
+              minLength={mode === "signup" ? 8 : undefined}
               required
               value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              aria-describedby={mode === "signup" ? "password-hint" : undefined}
+              aria-invalid={Boolean(fieldErrors.password)}
+              aria-describedby={
+                [fieldErrors.password ? `${formId}-password-error` : "", mode === "signup" ? `${formId}-password-hint` : ""]
+                  .filter(Boolean)
+                  .join(" ") || undefined
+              }
+              onChange={(event) => {
+                setPassword(event.target.value);
+                if (fieldErrors.password) setFieldErrors((current) => ({ ...current, password: undefined }));
+              }}
             />
-            {mode === "signup" && <span id="password-hint" className="field-hint">Use at least 8 characters.</span>}
-            <label className="auth-marketing-consent">
-              <input
-                type="checkbox"
-                name="marketing_consent"
-                checked={marketingConsent}
-                onChange={(event) => {
-                  setMarketingConsent(event.target.checked);
-                  setMarketingConsentTouched(true);
-                }}
-              />
-              <span>Opt in for news about CloverLoop plans, updates and resources.</span>
-            </label>
-          </>
-        ) : null}
-        {mode === "signup" || consentRequired ? (
-          <>
-            <label className="auth-legal-consent">
-              <input
-                type="checkbox"
-                name="creator_agreement_accepted"
-                checked={agreementAccepted}
-                aria-describedby={agreementError ? "creator-agreement-error" : undefined}
-                aria-invalid={Boolean(agreementError)}
-                onChange={(event) => {
-                  setAgreementAccepted(event.target.checked);
-                  if (event.target.checked) setAgreementError("");
-                }}
-              />
-              <span>
-                I agree to the{" "}
-                <button
-                  type="button"
-                  className="auth-agreement-link"
-                  onClick={() => setAgreementOpen(true)}
-                >
-                  CloverLoop Creator Agreement
-                </button>.
-              </span>
-            </label>
-            {agreementError ? (
-              <small id="creator-agreement-error" className="auth-consent-error" role="alert">
-                {agreementError}
-              </small>
+            {fieldErrors.password ? (
+              <small id={`${formId}-password-error`} className="auth-field-error" role="alert">{fieldErrors.password}</small>
+            ) : mode === "signup" ? (
+              <span id={`${formId}-password-hint`} className="field-hint">Use at least 8 characters.</span>
             ) : null}
-            <label className="auth-legal-consent auth-age-consent">
-              <input
-                type="checkbox"
-                name="age_confirmed"
-                checked={ageConfirmed}
-                aria-describedby={ageError ? "creator-age-error" : undefined}
-                aria-invalid={Boolean(ageError)}
-                onChange={(event) => {
-                  setAgeConfirmed(event.target.checked);
-                  if (event.target.checked) setAgeError("");
-                }}
-              />
-              <span>I confirm that I am at least 18 years old.</span>
-            </label>
-            {ageError ? (
-              <small id="creator-age-error" className="auth-consent-error" role="alert">
-                {ageError}
-              </small>
-            ) : null}
-          </>
-        ) : null}
-        {!consentRequired && mode === "login" && <Link className="forgot-link" href="/forgot-password">Forgot password?</Link>}
-        {visibleError && <p className="form-message form-error" role="alert">{visibleError}</p>}
-        {message && <p className="form-message form-success" role="status">{message}</p>}
-        <button type="submit" className="button auth-submit" disabled={pending}>
-          {pending ? <LoaderCircle className="spin" size={18} /> : null}
-          {consentRequired ? "Continue" : mode === "signup" ? "Create account" : "Log in"} <ArrowRight size={17} />
-        </button>
-      </form>
+            {mode === "login" && <Link className="forgot-link" href="/forgot-password">Forgot password?</Link>}
+            {mode === "signup" && emailOpen ? signupConsents : null}
+            {message && <p className="form-message form-success" role="status">{message}</p>}
+            <button type="submit" className="button auth-submit" disabled={busy}>
+              {pending === "email" ? <LoaderCircle className="spin" size={18} aria-hidden="true" /> : null}
+              {pending === "email"
+                ? mode === "signup" ? "Creating account…" : "Logging in…"
+                : mode === "signup" ? "Create account" : "Log in"}
+              {pending === "email" ? null : <ArrowRight size={17} aria-hidden="true" />}
+            </button>
+          </form>
+
+          {mode === "signup" && !emailOpen ? signupConsents : null}
+          {visibleError && <p className="form-message form-error auth-general-error" role="alert">{visibleError}</p>}
+        </>
+      )}
+
       <dialog
         ref={agreementDialogRef}
         className="auth-agreement-dialog"

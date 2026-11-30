@@ -137,7 +137,7 @@ describe("free product claim and download routes", () => {
     const sendEmail = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       expect(input).toBe("https://api.resend.com/emails");
       expect(init?.method).toBe("POST");
-      return new Response(null, { status: 200 });
+      return Response.json({ id: "email_free_1" });
     });
     vi.stubGlobal("fetch", sendEmail);
 

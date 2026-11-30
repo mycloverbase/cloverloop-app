@@ -41,6 +41,9 @@ async function getStorefrontAuth(): Promise<StorefrontAuth> {
 }
 
 function databaseMessage(error: { code?: string; message?: string }): string {
+  if (error.message?.includes("storefront_unpublished_by_admin")) {
+    return "CloverLoop has unpublished your storefront, so it can't be republished right now. Contact support for help.";
+  }
   if (error.code === "23505") return "That username is already taken. Choose another username.";
   if (error.message?.includes("reserved")) return "That username is reserved. Choose another username.";
   if (error.message?.includes("deletion period")) {

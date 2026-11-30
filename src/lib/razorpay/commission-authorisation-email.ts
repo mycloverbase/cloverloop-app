@@ -1,4 +1,5 @@
 import "server-only";
+import { isTransactionalEmailConfigured, resendFailureCode, sendTransactionalEmail } from "@/lib/email/send";
 import type { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { PRODUCTION_URL } from "@/lib/site";
 
@@ -196,30 +197,21 @@ async function finishClaim(
   return true;
 }
 
-async function alertFailedDelivery(
-  admin: AdminClient,
-  claim: EmailClaim,
-  from: string,
-  apiKey: string,
-): Promise<void> {
+async function alertFailedDelivery(admin: AdminClient, claim: EmailClaim): Promise<void> {
   const alertAddress = process.env.RAZORPAY_COMMISSION_EMAIL_ALERT_TO?.trim();
   if (!alertAddress || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(alertAddress)) return;
   try {
-    const response = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-        "Idempotency-Key": `razorpay-commission-alert-${claim.consent_id}`,
-      },
-      body: JSON.stringify({
-        from,
-        to: [alertAddress],
+    const result = await sendTransactionalEmail(
+      {
+        to: alertAddress,
         subject: "Razorpay commission authorisation email delivery failed",
         text: `Delivery retries exhausted for consent ${claim.consent_id} (creator ${claim.creator_id}). The original consent remains recorded.`,
-      }),
-    });
-    if (!response.ok) return;
+        template: "razorpay_commission_alert",
+        idempotencyKey: `razorpay-commission-alert-${claim.consent_id}`,
+      },
+      { log: admin as never },
+    );
+    if (!result.ok) return;
     const { error } = await admin
       .from("razorpay_commission_authorisation_emails")
       .update({ failure_alerted_at: new Date().toISOString() })
@@ -250,8 +242,7 @@ export async function processRazorpayCommissionAuthorisationEmailQueue(
   let sentCount = 0;
   let retriedCount = 0;
   let failedCount = 0;
-  const apiKey = process.env.RESEND_API_KEY?.trim();
-  const from = process.env.RESEND_FROM_EMAIL?.trim();
+  const configured = isTransactionalEmailConfigured();
   const partnershipsCcEmail = process.env.RAZORPAY_PARTNERSHIPS_CC_EMAIL?.trim();
   for (const candidate of data) {
     const claim = parseClaim(candidate);
@@ -260,10 +251,9 @@ export async function processRazorpayCommissionAuthorisationEmailQueue(
       continue;
     }
 
-    let response: Response | null = null;
     let messageId: string | null = null;
     let errorCode = "resend_not_configured";
-    if (apiKey && from && claim.recipient_email) {
+    if (configured && claim.recipient_email) {
       try {
         const email = emailBody(claim);
         const cc = [claim.creator_email];
@@ -274,36 +264,27 @@ export async function processRazorpayCommissionAuthorisationEmailQueue(
         ) {
           cc.push(partnershipsCcEmail);
         }
-        response = await fetch("https://api.resend.com/emails", {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${apiKey}`,
-            "Content-Type": "application/json",
-            "Idempotency-Key": `razorpay-commission-${claim.consent_id}`,
-          },
-          body: JSON.stringify({
-            from,
-            to: [claim.recipient_email],
+        const result = await sendTransactionalEmail(
+          {
+            to: claim.recipient_email,
             cc,
             subject: email.subject,
             html: email.html,
             text: email.text,
-          }),
-          signal: AbortSignal.timeout(10_000),
-        });
-        if (response.ok) {
-          const result: unknown = await response.json().catch(() => null);
-          messageId = isRecord(result) && typeof result.id === "string" ? result.id : null;
-          if (!messageId) errorCode = "resend_message_id_missing";
-        } else {
-          errorCode = `resend_http_${response.status}`;
-        }
+            template: "razorpay_commission_authorisation",
+            idempotencyKey: `razorpay-commission-${claim.consent_id}`,
+            timeoutMs: 10_000,
+          },
+          { log: admin as never },
+        );
+        if (result.ok) messageId = result.id;
+        else errorCode = result.reason === "invalid_response" ? "resend_message_id_missing" : resendFailureCode(result);
       } catch {
         errorCode = "resend_network_error";
       }
     }
 
-    const delivered = Boolean(response?.ok && messageId);
+    const delivered = Boolean(messageId);
     if (!(await finishClaim(admin, claim, delivered, messageId, delivered ? null : errorCode))) {
       failedCount += 1;
       continue;
@@ -314,7 +295,7 @@ export async function processRazorpayCommissionAuthorisationEmailQueue(
       const terminal = claim.attempt_count >= 8;
       if (terminal) {
         failedCount += 1;
-        if (apiKey && from) await alertFailedDelivery(admin, claim, from, apiKey);
+        if (configured) await alertFailedDelivery(admin, claim);
       } else {
         retriedCount += 1;
       }

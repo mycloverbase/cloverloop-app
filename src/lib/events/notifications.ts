@@ -1,4 +1,5 @@
 import "server-only";
+import { isTransactionalEmailConfigured, sendTransactionalEmail } from "@/lib/email/send";
 import { createHmac } from "node:crypto";
 import type { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { SITE_URL } from "@/lib/site";
@@ -132,9 +133,7 @@ ${action ? `<a href="${escapeHtml(action.href)}" style="display:inline-block;pad
 }
 
 export async function processBookingNotifications(admin: AdminClient, batchSize = 10) {
-  const apiKey = process.env.RESEND_API_KEY?.trim();
-  const from = process.env.RESEND_FROM_EMAIL?.trim();
-  if (!apiKey || !from) return { claimed: 0, sent: 0, failed: 0 };
+  if (!isTransactionalEmailConfigured()) return { claimed: 0, sent: 0, failed: 0 };
   const { data, error } = await admin.rpc("claim_booking_notifications", { p_batch_size: batchSize });
   if (error || !Array.isArray(data)) return { claimed: 0, sent: 0, failed: 0 };
   let sent = 0;
@@ -143,28 +142,20 @@ export async function processBookingNotifications(admin: AdminClient, batchSize 
     const email = buildBookingEmail(job);
     let ok = false;
     if (email) {
-      try {
-        const response = await fetch("https://api.resend.com/emails", {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${apiKey}`,
-            "Content-Type": "application/json",
-            "Idempotency-Key": `booking-${job.notification_id}`,
-          },
-          body: JSON.stringify({
-            from,
-            to: [email.to],
-            reply_to: job.kind.endsWith("_customer") ? (job.contact_email ?? undefined) : job.customer_email,
-            subject: email.subject,
-            html: email.html,
-            text: email.text,
-            tags: [{ name: "cloverloop_booking_id", value: job.booking_id }],
-          }),
-        });
-        ok = response.ok;
-      } catch {
-        ok = false;
-      }
+      const result = await sendTransactionalEmail(
+        {
+          to: email.to,
+          replyTo: job.kind.endsWith("_customer") ? job.contact_email : job.customer_email,
+          subject: email.subject,
+          html: email.html,
+          text: email.text,
+          template: `booking_${job.kind}`,
+          idempotencyKey: `booking-${job.notification_id}`,
+          tags: [{ name: "cloverloop_booking_id", value: job.booking_id }],
+        },
+        { log: admin as never },
+      );
+      ok = result.ok;
     } else {
       ok = true; // Nothing to send (e.g. creator has no email): don't retry forever.
     }

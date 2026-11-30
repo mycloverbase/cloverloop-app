@@ -12505,26 +12505,53 @@ a {
     padding-bottom: 64px;
   }
 
+  /* Mobile order: 1. product image, 2. purchase card, 3. about the product (and the rest). */
   .product-detail-grid {
     grid-template-columns: minmax(0, 1fr);
-    gap: 24px;
+    gap: 18px;
+  }
+
+  .product-detail-main {
+    display: contents;
+  }
+
+  .product-detail-cover {
+    order: 1;
   }
 
   .product-detail-purchase {
     position: static;
-    order: -1;
+    order: 2;
     border-radius: 17px;
-    padding: 22px;
+    padding: 20px;
+  }
+
+  .product-detail-main > :not(.product-detail-cover) {
+    order: 3;
+  }
+
+  /* The purchase card already names the product and its type. */
+  .product-detail-title-row .product-detail-type {
+    display: none;
+  }
+
+  .product-detail-title-row h1 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
   }
 
   .product-detail-title-row {
     flex-direction: column-reverse;
     gap: 10px;
-    margin-top: 22px;
+    margin-top: 4px;
   }
 
-  .product-detail-title-row h1 {
-    font-size: clamp(1.8rem, 9vw, 2.5rem);
+  .product-detail-title-row:not(:has(.storefront-product-category, .product-rating-badge)) {
+    display: none;
   }
 
   .product-detail-cover {
@@ -12532,7 +12559,7 @@ a {
   }
 
   .product-detail-description {
-    margin-top: 24px;
+    margin-top: 8px;
   }
 
   .product-detail-specifications {

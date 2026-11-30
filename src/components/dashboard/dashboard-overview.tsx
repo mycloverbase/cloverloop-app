@@ -206,7 +206,6 @@ export function DashboardOverview({
                   ? `${reviewSummary.average.toFixed(1)} ★ · ${reviewSummary.count}`
                   : "No reviews yet"}
               </strong>
-              <Link href="/dashboard/reviews">View reviews <ArrowRight size={14} aria-hidden="true" /></Link>
             </div>
           </article>
         ) : null}

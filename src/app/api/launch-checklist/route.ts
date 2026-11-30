@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { NextResponse } from "next/server";
+import { isTransactionalEmailConfigured, sendTransactionalEmail } from "@/lib/email/send";
 import { getLaunchChecklistEmailHtml, launchChecklistEmailText } from "@/lib/launch-checklist-email";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
@@ -22,9 +23,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Enter a valid email address." }, { status: 400 });
   }
 
-  const apiKey = process.env.RESEND_API_KEY;
-  const from = process.env.RESEND_FROM_EMAIL;
-  if (!apiKey || !from) {
+  if (!isTransactionalEmailConfigured()) {
     return NextResponse.json(
       { error: "Checklist email delivery is not configured yet. Please try again later." },
       { status: 503 },
@@ -42,36 +41,25 @@ export async function POST(request: Request) {
     );
   }
 
-  let emailResponse: Response;
-  try {
-    const requestId = request.headers.get("Idempotency-Key");
-    emailResponse = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-        ...(requestId ? { "Idempotency-Key": requestId } : {}),
+  // The checklist was requested, so it is a transactional email; marketing consent is separate.
+  const requestId = request.headers.get("Idempotency-Key");
+  const sent = await sendTransactionalEmail({
+    to: email,
+    replyTo: "info@cloverloop.in",
+    subject: "Your link-in-bio store launch checklist",
+    html: getLaunchChecklistEmailHtml(),
+    text: launchChecklistEmailText,
+    template: "launch_checklist",
+    ...(requestId ? { idempotencyKey: requestId.slice(0, 200) } : {}),
+    attachments: [{ filename: checklistPdfFilename, content: checklistPdf.toString("base64") }],
+  });
+  if (!sent.ok) {
+    return NextResponse.json(
+      {
+        error: sent.reason === "network_error"
+          ? "We couldn't reach the email provider. Please try again."
+          : "The email provider couldn't deliver the checklist. Please try again later.",
       },
-      body: JSON.stringify({
-        from,
-        to: [email],
-        reply_to: "info@cloverloop.in",
-        subject: "Your link-in-bio store launch checklist",
-        html: getLaunchChecklistEmailHtml(),
-        text: launchChecklistEmailText,
-        attachments: [{ filename: checklistPdfFilename, content: checklistPdf.toString("base64") }],
-      }),
-    });
-  } catch {
-    return NextResponse.json(
-      { error: "We couldn't reach the email provider. Please try again." },
-      { status: 502 },
-    );
-  }
-
-  if (!emailResponse.ok) {
-    return NextResponse.json(
-      { error: "The email provider couldn't deliver the checklist. Please try again later." },
       { status: 502 },
     );
   }
@@ -81,9 +69,11 @@ export async function POST(request: Request) {
     const supabase = createSupabaseAdminClient();
     if (supabase) {
       try {
-        const { error } = await supabase
-          .from("email_subscriptions")
-          .upsert({ email }, { onConflict: "email", ignoreDuplicates: true });
+        // Explicit opt-in only (the box is unticked by default); records the time and source.
+        const { error } = await supabase.rpc("record_email_subscription", {
+          p_email: email,
+          p_source: "launch_checklist",
+        });
         if (error) {
           console.error("Could not save launch checklist marketing consent.", error.message);
         } else {

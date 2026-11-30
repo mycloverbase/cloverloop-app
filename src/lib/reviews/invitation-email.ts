@@ -1,4 +1,5 @@
 import "server-only";
+import { isTransactionalEmailConfigured, resendFailureCode, sendTransactionalEmail } from "@/lib/email/send";
 import type { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { SITE_URL } from "@/lib/site";
 import {
@@ -51,8 +52,7 @@ function supportEmail(): string {
 
 export function isReviewInvitationDeliveryEnabled(): boolean {
   return process.env.REVIEW_INVITATIONS_ENABLED?.trim() === "true" &&
-    Boolean(process.env.RESEND_API_KEY?.trim()) &&
-    Boolean(process.env.RESEND_FROM_EMAIL?.trim()) &&
+    isTransactionalEmailConfigured() &&
     isReviewTokenConfigured();
 }
 
@@ -186,12 +186,7 @@ async function finishDelivery(
   return status === "accepted";
 }
 
-async function sendJob(
-  admin: AdminClient,
-  job: ReviewInvitationJob,
-  apiKey: string,
-  from: string,
-): Promise<boolean> {
+async function sendJob(admin: AdminClient, job: ReviewInvitationJob): Promise<boolean> {
   const token = createReviewToken(job.invitation_id, job.delivery_generation);
   if (!token) {
     await finishDelivery(admin, job.invitation_id, job.delivery_generation, "failed", null, "review_token_not_configured");
@@ -215,45 +210,22 @@ async function sendJob(
   }
 
   const email = getReviewInvitationEmail(job, getReviewLink(token));
-  let response: Response;
-  try {
-    response = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-        "Idempotency-Key": `review-invitation-${job.invitation_id}-${job.delivery_generation}`,
-      },
-      body: JSON.stringify({
-        from,
-        to: [job.customer_email],
-        reply_to: supportEmail(),
-        subject: email.subject,
-        html: email.html,
-        text: email.text,
-        tags: [{ name: "cloverloop_review_invitation_id", value: job.invitation_id }],
-      }),
-    });
-  } catch {
-    console.error("Could not reach Resend for review invitation delivery.");
-    await finishDelivery(admin, job.invitation_id, job.delivery_generation, "failed", null, "resend_network_error");
-    return false;
-  }
-  if (!response.ok) {
-    console.error("Resend rejected review invitation delivery.", { status: response.status });
-    await finishDelivery(admin, job.invitation_id, job.delivery_generation, "failed", null, `resend_http_${response.status}`);
-    return false;
-  }
-
-  let result: unknown;
-  try {
-    result = await response.json();
-  } catch {
-    result = null;
-  }
-  if (!isRecord(result) || typeof result.id !== "string" || !result.id || result.id.length > 200) {
-    console.error("Resend returned an invalid review invitation response.");
-    await finishDelivery(admin, job.invitation_id, job.delivery_generation, "failed", null, "invalid_resend_response");
+  const result = await sendTransactionalEmail(
+    {
+      to: job.customer_email,
+      replyTo: supportEmail(),
+      subject: email.subject,
+      html: email.html,
+      text: email.text,
+      template: "review_invitation",
+      idempotencyKey: `review-invitation-${job.invitation_id}-${job.delivery_generation}`,
+      tags: [{ name: "cloverloop_review_invitation_id", value: job.invitation_id }],
+    },
+    { log: admin as never },
+  );
+  if (!result.ok) {
+    console.error("Review invitation delivery was not accepted.", { reason: result.reason, status: result.status });
+    await finishDelivery(admin, job.invitation_id, job.delivery_generation, "failed", null, resendFailureCode(result));
     return false;
   }
   return finishDelivery(admin, job.invitation_id, job.delivery_generation, "accepted", result.id, null);
@@ -265,9 +237,7 @@ export async function processReviewInvitationQueue(
   options: { batchSize?: number; sendIntervalMs?: number; sleep?: (ms: number) => Promise<void> } = {},
 ): Promise<ReviewInvitationQueueResult> {
   const empty = { claimed: 0, accepted: 0, failed: 0 };
-  const apiKey = process.env.RESEND_API_KEY?.trim();
-  const from = process.env.RESEND_FROM_EMAIL?.trim();
-  if (!apiKey || !from || !isReviewInvitationDeliveryEnabled()) {
+  if (!isReviewInvitationDeliveryEnabled()) {
     console.error("Review invitation delivery is not enabled or not configured.");
     return empty;
   }
@@ -296,7 +266,7 @@ export async function processReviewInvitationQueue(
     }
     result.claimed += 1;
     if (index > 0 && interval > 0) await sleep(interval);
-    if (await sendJob(admin, job, apiKey, from)) result.accepted += 1;
+    if (await sendJob(admin, job)) result.accepted += 1;
     else result.failed += 1;
   }
   return result;

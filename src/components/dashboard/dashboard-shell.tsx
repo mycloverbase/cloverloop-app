@@ -17,7 +17,6 @@ import {
   ReceiptText,
   ShieldCheck,
   Settings,
-  Star,
   Store,
   Tag,
   UserRound,
@@ -49,15 +48,16 @@ type UnsavedChangesContextValue = {
 
 const UnsavedChangesContext = createContext<UnsavedChangesContextValue | null>(null);
 
-const navigation = [
+type NavigationItem = { href: string; label: string; icon: typeof Store; beta?: boolean };
+
+const navigation: NavigationItem[] = [
   { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
   { href: "/dashboard/storefront", label: "Storefront", icon: Store },
   { href: "/dashboard/products", label: "Products", icon: Package },
   { href: "/dashboard/orders", label: "Orders", icon: ReceiptText },
-  { href: "/dashboard/gifts", label: "Gifts", icon: Gift },
-  { href: "/dashboard/events", label: "Events", icon: CalendarDays },
-  { href: "/dashboard/reviews", label: "Reviews", icon: Star },
-  { href: "/dashboard/instagram-automations", label: "Instagram Automations", icon: MessageCircle },
+  { href: "/dashboard/gifts", label: "Gifts", icon: Gift, beta: true },
+  { href: "/dashboard/events", label: "Events", icon: CalendarDays, beta: true },
+  { href: "/dashboard/auto-dm", label: "Auto DM", icon: MessageCircle, beta: true },
   { href: "/dashboard/profile", label: "My Profile", icon: UserRound },
   { href: "/dashboard/billing", label: "Billing", icon: CreditCard },
   { href: "/dashboard/settings", label: "Settings", icon: Settings },
@@ -97,7 +97,7 @@ export function DashboardShell({ creatorName, email, avatarUrl, isAdmin, childre
   const unsavedContext = useMemo(() => ({ setUnsavedChanges }), [setUnsavedChanges]);
   const hasUnsavedChanges = unsavedSources.size > 0;
   const visibleNavigation = isAdmin
-    ? [...navigation, { href: "/dashboard/admin", label: "Admin", icon: ShieldCheck }]
+    ? [...navigation, { href: "/dashboard/admin", label: "Admin", icon: ShieldCheck } satisfies NavigationItem]
     : navigation;
 
   useEffect(() => {
@@ -180,7 +180,7 @@ export function DashboardShell({ creatorName, email, avatarUrl, isAdmin, childre
               </div>
             </div>
             <nav aria-label="Creator dashboard">
-              {visibleNavigation.map(({ href, label, icon: Icon }) => {
+              {visibleNavigation.map(({ href, label, icon: Icon, beta }) => {
                 const active = href === "/dashboard" ? pathname === href : pathname.startsWith(href);
                 return (
                   <Link
@@ -191,6 +191,7 @@ export function DashboardShell({ creatorName, email, avatarUrl, isAdmin, childre
                   >
                     <Icon size={18} aria-hidden="true" />
                     {label}
+                    {beta ? <BetaBadge /> : null}
                   </Link>
                 );
               })}
@@ -233,12 +234,13 @@ export function DashboardShell({ creatorName, email, avatarUrl, isAdmin, childre
             <div className="dashboard-mobile-more-menu">
               {visibleNavigation
                 .filter(({ href }) => !["/dashboard", "/dashboard/products", "/dashboard/storefront"].includes(href))
-                .map(({ href, label, icon: Icon }) => {
+                .map(({ href, label, icon: Icon, beta }) => {
                   const active = href === "/pricing" ? pathname === href : pathname.startsWith(href);
                   return (
                     <Link key={href} href={href} aria-current={active ? "page" : undefined}>
                       <Icon size={18} aria-hidden="true" />
                       {label}
+                      {beta ? <BetaBadge /> : null}
                     </Link>
                   );
                 })}
@@ -248,4 +250,8 @@ export function DashboardShell({ creatorName, email, avatarUrl, isAdmin, childre
       </div>
     </UnsavedChangesContext.Provider>
   );
+}
+
+function BetaBadge() {
+  return <span className="dashboard-nav-beta" aria-label="Beta">BETA</span>;
 }

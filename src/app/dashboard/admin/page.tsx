@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ChartNoAxesCombined, Crown, MessageSquareWarning, ShoppingBag, Store, UsersRound } from "lucide-react";
+import { ArrowRight, ChartNoAxesCombined, Crown, MessageCircle, MessageSquareWarning, ShoppingBag, Store, UsersRound } from "lucide-react";
 import { formatAdminOverviewMetrics } from "@/lib/dashboard/admin-overview";
 import { requireCreatorContext } from "@/lib/account/server";
+import "@/components/admin/admin.css";
 
 export const metadata: Metadata = {
   title: "Admin dashboard | CloverLoop",
@@ -35,6 +36,12 @@ const adminActions = [
     description: "Handle creator reports and hide or restore verified buyer reviews.",
     icon: MessageSquareWarning,
   },
+  {
+    href: "/dashboard/admin/auto-dm",
+    title: "Auto DM waitlist",
+    description: "See which Pro Creators joined the Auto DM waitlist and how they plan to use it.",
+    icon: MessageCircle,
+  },
 ];
 
 export default async function AdminDashboardPage() {
@@ -53,10 +60,10 @@ export default async function AdminDashboardPage() {
   }
 
   const overviewCards = [
-    { label: "Total orders", value: metrics.totalOrders, icon: ShoppingBag },
-    { label: "Total gross sales", value: metrics.grossSales, icon: ChartNoAxesCombined },
-    { label: "Published storefronts", value: metrics.publishedStorefronts, icon: Store },
-    { label: "Total users", value: metrics.totalCreators, icon: UsersRound },
+    { label: "Total orders", value: metrics.totalOrders, icon: ShoppingBag, href: "/dashboard/admin/orders?status=paid&period=28d", open: "Open order book" },
+    { label: "Total gross sales", value: metrics.grossSales, icon: ChartNoAxesCombined, href: "/dashboard/admin/orders?view=sales&period=28d", open: "See sales" },
+    { label: "Published storefronts", value: metrics.publishedStorefronts, icon: Store, href: "/dashboard/admin/storefronts", open: "All published storefronts" },
+    { label: "Total users", value: metrics.totalCreators, icon: UsersRound, href: "/dashboard/admin/users?period=28d", open: "Manage users" },
   ];
 
   return (
@@ -69,13 +76,14 @@ export default async function AdminDashboardPage() {
         </div>
       </header>
       <section className="dashboard-overview-grid admin-overview-grid" aria-label="Platform metrics for the last 28 days">
-        {overviewCards.map(({ label, value, icon: Icon }) => (
-          <article className="dashboard-card admin-overview-card" key={label}>
+        {overviewCards.map(({ label, value, icon: Icon, href, open }) => (
+          <Link className="dashboard-card admin-overview-card" key={label} href={href}>
             <div className="admin-overview-icon"><Icon size={20} aria-hidden="true" /></div>
             <span className="dashboard-card-label">{label}</span>
             <strong className="admin-overview-value">{value}</strong>
             <span className="admin-overview-period">Last 28 days</span>
-          </article>
+            <span className="admin-overview-open">{open} <ArrowRight size={13} aria-hidden="true" /></span>
+          </Link>
         ))}
       </section>
       <h2 className="admin-tools-heading">Admin tools</h2>

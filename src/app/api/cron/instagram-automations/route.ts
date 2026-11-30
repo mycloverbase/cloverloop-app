@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { checkInstagramRateLimit, markInstagramConnectionRequiresReauthorization } from "@/lib/instagram/auth";
+import { isAutoDmLive } from "@/lib/instagram/feature";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import {
   decryptInstagramToken,
@@ -159,6 +160,9 @@ async function getReplyLink(
 export async function GET(request: Request) {
   if (!isAuthorized(request)) {
     return NextResponse.json({ error: "Unauthorized." }, { status: 401, headers: { "Cache-Control": "no-store" } });
+  }
+  if (!isAutoDmLive()) {
+    return NextResponse.json({ skipped: "auto_dm_not_released" }, { headers: { "Cache-Control": "no-store" } });
   }
   const admin = createSupabaseAdminClient();
   if (!admin) {

@@ -61,7 +61,7 @@ export function StorefrontProductCard({
             <strong>{price}</strong>
           )}
           {discount ? (
-            <span className="storefront-product-discount">{discount}% off</span>
+            <span className="storefront-product-discount">{discount}% OFF</span>
           ) : (
             <span>{product.isFree ? "Lead Magnet" : "Digital product"}</span>
           )}

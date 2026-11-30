@@ -163,7 +163,7 @@ export function ProductDetailView({
                     <s className="product-detail-compare-at" aria-label={`Original price ${formatInr(product.compareAtPricePaise ?? 0)}`}>
                       {formatInr(product.compareAtPricePaise ?? 0)}
                     </s>
-                    <span className="product-detail-discount">{discount}% off</span>
+                    <span className="product-detail-discount">{discount}% OFF</span>
                   </>
                 ) : null}
               </div>

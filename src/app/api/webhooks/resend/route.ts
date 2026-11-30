@@ -94,6 +94,18 @@ export async function POST(request: Request) {
   const admin = createSupabaseAdminClient();
   if (!admin) return jsonResponse(503);
 
+  // General delivery log (both email categories). Bounces and complaints also suppress marketing
+  // to that address. Best effort: it never blocks the feature-specific records below.
+  try {
+    const { error: logError } = await admin.rpc("record_email_delivery_event", {
+      p_provider_message_id: providerEmailId,
+      p_event_type: event.type,
+    });
+    if (logError) console.error("Resend delivery event could not be added to the email log.", { code: logError.code });
+  } catch {
+    console.error("Resend delivery event could not be added to the email log.");
+  }
+
   const reviewInvitationId = getReviewInvitationIdFromTags(event.data.tags);
   if (reviewInvitationId) {
     const { error } = await admin.rpc("record_resend_review_invitation_event", {

@@ -1,4 +1,5 @@
 import { timingSafeEqual } from "node:crypto";
+import { isTransactionalEmailConfigured, sendTransactionalEmail } from "@/lib/email/send";
 import { NextResponse } from "next/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { noStoreHeaders } from "@/lib/free-products/server";
@@ -72,9 +73,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Programme reminder processing failed." }, { status: 503, headers });
   }
 
-  const apiKey = process.env.RESEND_API_KEY;
-  const from = process.env.RESEND_FROM_EMAIL;
-  if (reminders.length && (!apiKey || !from)) {
+  if (reminders.length && !isTransactionalEmailConfigured()) {
     for (const reminder of reminders as DueReminder[]) {
       const { error } = await supabase.rpc("finish_founding_programme_reminder", {
         requested_programme_id: reminder.programme_id,
@@ -90,29 +89,21 @@ export async function GET(request: Request) {
   let failedCount = 0;
   for (const reminder of reminders as DueReminder[]) {
     const email = reminderEmail(reminder.creator_name || "Creator", reminder.reminder_days, reminder.expires_at);
-    let sent = false;
-    try {
-      const response = await fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${apiKey}`,
-          "Content-Type": "application/json",
-          "Idempotency-Key": `founding-programme-${reminder.programme_id}-${reminder.reminder_days}`,
-        },
-        body: JSON.stringify({
-          from,
-          to: [reminder.creator_email],
-          reply_to: "info@cloverloop.in",
-          subject: email.subject,
-          html: email.html,
-          text: email.text,
-        }),
-      });
-      sent = response.ok;
-      if (!sent) console.error("Resend rejected a Founding Creator expiry reminder.", { status: response.status });
-    } catch (error) {
-      console.error("Could not reach Resend for a Founding Creator expiry reminder.", error);
-    }
+    // Plan and billing notice about the creator's own account: transactional.
+    const result = await sendTransactionalEmail(
+      {
+        to: reminder.creator_email,
+        replyTo: "info@cloverloop.in",
+        subject: email.subject,
+        html: email.html,
+        text: email.text,
+        template: "founding_programme_reminder",
+        idempotencyKey: `founding-programme-${reminder.programme_id}-${reminder.reminder_days}`,
+      },
+      { log: supabase as never },
+    );
+    const sent = result.ok;
+    if (!result.ok) console.error("A Founding Creator expiry reminder was not accepted.", { reason: result.reason, status: result.status });
     const { error: finishError } = await supabase.rpc("finish_founding_programme_reminder", {
       requested_programme_id: reminder.programme_id,
       requested_reminder_days: reminder.reminder_days,

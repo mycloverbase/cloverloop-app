@@ -61,6 +61,34 @@ describe("email authentication callback", () => {
       .toBeLessThan(mocks.rpc.mock.invocationCallOrder[0]);
     expect(mocks.rpc).toHaveBeenCalledWith("save_my_marketing_consent", {
       requested_consent: true,
+      consent_source: "signup_email",
+    });
+  });
+
+  it("never treats an unticked box as an opt-out of an existing preference", async () => {
+    const request = new NextRequest(
+      "https://cloverloop.test/auth/callback?code=auth-code&next=%2Fdashboard&marketing_consent=0",
+    );
+
+    await GET(request);
+
+    expect(mocks.rpc).not.toHaveBeenCalledWith("save_my_marketing_consent", expect.anything());
+  });
+
+  it("records Google sign-ups with their own consent source", async () => {
+    mocks.getUser.mockResolvedValue({
+      data: { user: { id: "creator-id", created_at: new Date().toISOString(), app_metadata: { provider: "google" } } },
+      error: null,
+    });
+    const request = new NextRequest(
+      "https://cloverloop.test/auth/callback?code=auth-code&next=%2Fdashboard&marketing_consent=1",
+    );
+
+    await GET(request);
+
+    expect(mocks.rpc).toHaveBeenCalledWith("save_my_marketing_consent", {
+      requested_consent: true,
+      consent_source: "signup_google",
     });
   });
 

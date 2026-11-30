@@ -29,6 +29,7 @@ import {
   saveProductAction,
   setProductCompareAtPriceAction,
 } from "@/app/dashboard/products/actions";
+import { discountPercent } from "@/lib/cart/cart";
 import { ImageCropUploader } from "@/components/storefront/image-crop-uploader";
 import { StorefrontProductCard } from "@/components/storefront/storefront-product-card";
 import {
@@ -156,6 +157,50 @@ function parsePrice(value: string): number | null {
 
 function rupeePrice(pricePaise: number) {
   return new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(pricePaise / 100);
+}
+
+function PricingPreview({
+  price,
+  compareAtPrice,
+  disabled,
+  onRemoveDiscount,
+}: {
+  price: string;
+  compareAtPrice: string;
+  disabled: boolean;
+  onRemoveDiscount: () => void;
+}) {
+  const pricePaise = price.trim() ? parsePrice(price) : null;
+  const compareAtPaise = compareAtPrice.trim() ? parsePrice(compareAtPrice) : null;
+  if (!compareAtPrice.trim()) {
+    return pricePaise ? (
+      <p className="product-price-preview" aria-live="polite">Buyers pay <strong>{rupeePrice(pricePaise)}</strong>. No discount shown.</p>
+    ) : null;
+  }
+  if (compareAtPaise === null) {
+    return <p className="product-price-preview is-invalid" aria-live="polite">Enter the original price as a positive amount, for example 999.</p>;
+  }
+  if (pricePaise === null) {
+    return <p className="product-price-preview is-invalid" aria-live="polite">Enter a selling price above ₹0 to calculate the discount.</p>;
+  }
+  const percent = discountPercent(pricePaise, compareAtPaise);
+  if (compareAtPaise <= pricePaise || percent === null) {
+    return (
+      <p className="product-price-preview is-invalid" aria-live="polite">
+        The original price must be higher than the selling price.{" "}
+        <button type="button" className="product-price-remove" onClick={onRemoveDiscount} disabled={disabled}>Remove discount</button>
+      </p>
+    );
+  }
+  return (
+    <p className="product-price-preview has-discount" aria-live="polite">
+      <span className="product-price-preview-label">Buyers see</span>
+      <s aria-label={`Original price ${rupeePrice(compareAtPaise)}`}>{rupeePrice(compareAtPaise)}</s>
+      <strong>{rupeePrice(pricePaise)}</strong>
+      <span className="product-price-preview-badge">{percent}% OFF</span>
+      <button type="button" className="product-price-remove" onClick={onRemoveDiscount} disabled={disabled}>Remove discount</button>
+    </p>
+  );
 }
 
 function formatFileSize(size: number | null) {
@@ -803,46 +848,53 @@ export function ProductManager({
               </button>
             </div>
             {!form.isFree ? (
-              <label className="dashboard-field product-price-field">
-                <span>Selling price (INR) <em>Required</em></span>
-                <input
-                  type="number"
-                  min="0.01"
-                  step="0.01"
-                  inputMode="decimal"
-                  value={form.price}
-                  onChange={(event) => patchForm({ price: event.target.value })}
-                  disabled={busy}
-                  data-product-field="price"
-                  aria-invalid={Boolean(fieldErrors.price)}
-                  aria-describedby={fieldErrors.price ? "product-price-error" : undefined}
-                />
-                {fieldErrors.price ? <small id="product-price-error" className="product-field-error">{fieldErrors.price}</small> : null}
-              </label>
-            ) : null}
-            {!form.isFree ? (
-              <label className="dashboard-field product-price-field">
-                <span>Original price (INR) <em>Optional</em></span>
-                <input
-                  type="number"
-                  min="0.01"
-                  step="0.01"
-                  inputMode="decimal"
-                  value={form.compareAtPrice}
-                  onChange={(event) => patchForm({ compareAtPrice: event.target.value })}
-                  disabled={busy}
-                  data-product-field="compareAtPrice"
-                  aria-invalid={Boolean(fieldErrors.compareAtPrice)}
-                  aria-describedby={fieldErrors.compareAtPrice ? "product-compare-price-error" : "product-compare-price-hint"}
-                />
-                {fieldErrors.compareAtPrice ? (
-                  <small id="product-compare-price-error" className="product-field-error">{fieldErrors.compareAtPrice}</small>
-                ) : (
-                  <small id="product-compare-price-hint">Shown struck through to highlight a discount. Buyers always pay the selling price.</small>
-                )}
-              </label>
+              <div className="product-price-pair">
+                <label className="dashboard-field product-price-field">
+                  <span>Original price (INR) <em>Optional</em></span>
+                  <input
+                    type="number"
+                    min="0.01"
+                    step="0.01"
+                    inputMode="decimal"
+                    placeholder="e.g. 999"
+                    value={form.compareAtPrice}
+                    onChange={(event) => patchForm({ compareAtPrice: event.target.value })}
+                    disabled={busy}
+                    data-product-field="compareAtPrice"
+                    aria-invalid={Boolean(fieldErrors.compareAtPrice)}
+                    aria-describedby={fieldErrors.compareAtPrice ? "product-compare-price-error" : "product-compare-price-hint"}
+                  />
+                  {fieldErrors.compareAtPrice ? (
+                    <small id="product-compare-price-error" className="product-field-error">{fieldErrors.compareAtPrice}</small>
+                  ) : (
+                    <small id="product-compare-price-hint">The regular price, shown struck through. Leave empty for no discount.</small>
+                  )}
+                </label>
+                <label className="dashboard-field product-price-field">
+                  <span>Selling price (INR) <em>Required</em></span>
+                  <input
+                    type="number"
+                    min="0.01"
+                    step="0.01"
+                    inputMode="decimal"
+                    placeholder="e.g. 549"
+                    value={form.price}
+                    onChange={(event) => patchForm({ price: event.target.value })}
+                    disabled={busy}
+                    data-product-field="price"
+                    aria-invalid={Boolean(fieldErrors.price)}
+                    aria-describedby={fieldErrors.price ? "product-price-error" : "product-price-hint"}
+                  />
+                  {fieldErrors.price ? (
+                    <small id="product-price-error" className="product-field-error">{fieldErrors.price}</small>
+                  ) : (
+                    <small id="product-price-hint">What buyers pay at checkout.</small>
+                  )}
+                </label>
+                <PricingPreview price={form.price} compareAtPrice={form.compareAtPrice} disabled={busy} onRemoveDiscount={() => patchForm({ compareAtPrice: "" })} />
+              </div>
             ) : (
-              <p className="product-manager-note">Lead Magnets are delivered through customer email claims.</p>
+              <p className="product-manager-note">Lead Magnets are free, so they have no price or discount. They are delivered through customer email claims.</p>
             )}
           </section>
 

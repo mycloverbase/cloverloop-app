@@ -16,7 +16,7 @@ import {
 import { ProductManager } from "@/components/storefront/product-manager";
 import { StorefrontEditor } from "@/components/storefront/storefront-editor";
 import DashboardHelpPage from "@/app/dashboard/help/page";
-import { InstagramAutomations } from "@/components/dashboard/instagram-automations";
+import { AutoDm } from "@/components/auto-dm/auto-dm";
 import { CreatorReviews } from "@/components/reviews/creator-reviews";
 import { CreatorOrders } from "@/components/orders/creator-orders";
 import { ProBilling } from "@/components/billing/pro-billing";
@@ -400,8 +400,15 @@ export default async function DashboardPreviewPage({
     }
   } else if (page === "help") {
     content = <DashboardHelpPage />;
-  } else if (page === "instagram") {
-    content = <InstagramAutomations oauthResult={null} />;
+  } else if (page === "instagram" || page === "auto-dm") {
+    content = (
+      <AutoDm
+        isPro={query.pro !== "0"}
+        entry={query.joined === "1" ? { instagramUsername: "aanya.draws", useCase: null, status: "waiting", createdAt: "2026-11-28T10:00:00.000Z" } : null}
+        creatorName="Aanya Mehra"
+        email="aanya@example.com"
+      />
+    );
   } else {
     content = (
       <DashboardOverview

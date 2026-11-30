@@ -50,6 +50,7 @@ const reservedStorefrontUsernames = new Set([
   "storefront",
   "support",
   "terms",
+  "unsubscribe",
   "www",
   "_next",
   "_vercel",

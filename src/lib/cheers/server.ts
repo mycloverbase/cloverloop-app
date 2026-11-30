@@ -1,4 +1,5 @@
 import "server-only";
+import { isTransactionalEmailConfigured, sendTransactionalEmail } from "@/lib/email/send";
 import type { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabasePublicClient } from "@/lib/supabase/public";
 import { verifyCreatorPayment } from "@/lib/payments/creator-payments";
@@ -158,9 +159,7 @@ export async function processCheerConfirmationEmails(
   cheerId: string | null = null,
   batchSize = 10,
 ): Promise<{ claimed: number; sent: number; failed: number }> {
-  const apiKey = process.env.RESEND_API_KEY?.trim();
-  const from = process.env.RESEND_FROM_EMAIL?.trim();
-  if (!apiKey || !from) return { claimed: 0, sent: 0, failed: 0 };
+  if (!isTransactionalEmailConfigured()) return { claimed: 0, sent: 0, failed: 0 };
   const { data, error } = await admin.rpc("claim_cheer_confirmation_emails", { p_cheer_id: cheerId, p_batch_size: batchSize });
   if (error || !Array.isArray(data)) {
     if (error) console.error("Gift confirmation emails could not be claimed.", { code: error.code });
@@ -172,29 +171,20 @@ export async function processCheerConfirmationEmails(
     if (!isRecord(row) || typeof row.cheer_id !== "string" || typeof row.sender_email !== "string") continue;
     const job = row as unknown as CheerEmailJob;
     const email = getCheerConfirmationEmail(job);
-    let ok = false;
-    try {
-      const response = await fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${apiKey}`,
-          "Content-Type": "application/json",
-          "Idempotency-Key": `cheer-${job.cheer_id}`,
-        },
-        body: JSON.stringify({
-          from,
-          to: [job.sender_email],
-          reply_to: process.env.NEXT_PUBLIC_SUPPORT_EMAIL?.trim() || "info@cloverloop.in",
-          subject: email.subject,
-          html: email.html,
-          text: email.text,
-          tags: [{ name: "cloverloop_cheer_id", value: job.cheer_id }],
-        }),
-      });
-      ok = response.ok;
-    } catch {
-      ok = false;
-    }
+    const result = await sendTransactionalEmail(
+      {
+        to: job.sender_email,
+        replyTo: process.env.NEXT_PUBLIC_SUPPORT_EMAIL?.trim() || "info@cloverloop.in",
+        subject: email.subject,
+        html: email.html,
+        text: email.text,
+        template: "cheer_confirmation",
+        idempotencyKey: `cheer-${job.cheer_id}`,
+        tags: [{ name: "cloverloop_cheer_id", value: job.cheer_id }],
+      },
+      { log: admin as never },
+    );
+    const ok = result.ok;
     await admin.rpc("finish_cheer_confirmation_email", { p_cheer_id: job.cheer_id, p_sent: ok });
     if (ok) sent += 1;
     else failed += 1;

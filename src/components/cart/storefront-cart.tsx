@@ -369,7 +369,7 @@ function CartLine({ item, storefrontUsername }: { item: CartItem; storefrontUser
               <s aria-label={`Original price ${formatInr(item.compareAtPricePaise ?? 0)}`}>
                 {formatInr(item.compareAtPricePaise ?? 0)}
               </s>
-              <span>{discount}% off</span>
+              <span>{discount}% OFF</span>
             </>
           ) : null}
         </div>
