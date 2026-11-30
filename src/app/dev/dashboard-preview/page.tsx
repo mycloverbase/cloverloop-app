@@ -15,6 +15,7 @@ import {
 } from "@/components/dashboard/settings-forms";
 import { ProductManager } from "@/components/storefront/product-manager";
 import { StorefrontEditor } from "@/components/storefront/storefront-editor";
+import { BundleOfferManager } from "@/components/storefront/bundle-offer-manager";
 import DashboardHelpPage from "@/app/dashboard/help/page";
 import { AutoDm } from "@/components/auto-dm/auto-dm";
 import { CreatorReviews } from "@/components/reviews/creator-reviews";
@@ -180,6 +181,12 @@ export default async function DashboardPreviewPage({
           freeProductLimit={null}
           initialFreeListingCount={1}
           initialPaidListingCount={3}
+        />
+        <BundleOfferManager
+          initialTiers={query.bundles === "none" ? [] : [{ minQuantity: 2, discountPercent: 10 }, { minQuantity: 3, discountPercent: 20 }]}
+          initialEnabled={query.bundles !== "off"}
+          activePaidProductCount={products.filter((product) => product.isActive && !product.isFree).length}
+          available
         />
       </div>
     );

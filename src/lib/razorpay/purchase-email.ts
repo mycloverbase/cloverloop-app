@@ -218,6 +218,9 @@ export function getOrderEmail(
   const orderNumber = job.order_number ?? job.razorpay_order_id;
   const supportEmail = process.env.NEXT_PUBLIC_SUPPORT_EMAIL?.trim() || "info@cloverloop.in";
   const total = formatMoney(job.amount_paise, job.currency);
+  // Items keep full prices; a bundle offer is the difference between them and the amount paid.
+  const itemsTotal = job.items.reduce((sum, item) => sum + item.unit_price_paise, 0);
+  const bundleDiscount = itemsTotal > job.amount_paise ? formatMoney(itemsTotal - job.amount_paise, job.currency) : null;
   const single = job.items.length === 1;
   const firstName = job.items[0]?.name.trim() ?? "your products";
   const subject = single
@@ -271,7 +274,7 @@ ${action}
 <p style="margin:0 0 14px;font-size:16px;line-height:1.55">Your payment to <strong>${escapeHtml(creatorName)}</strong> has been verified. ${single ? "Your product is" : "Each product has its own secure download link"} below.</p>
 <p style="margin:0 0 6px;font-size:14px;line-height:1.55;color:#4f6157">Order number: <strong style="color:#14382b">${escapeHtml(orderNumber)}</strong><br>Payment reference: ${escapeHtml(job.razorpay_order_id)}</p></td></tr>
 <tr><td class="pad" style="padding:10px 36px 0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${rows}
-<tr><td style="padding:16px 0 4px;border-top:2px solid #d3dbc8"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="font-size:15px;font-weight:600">Total paid</td><td align="right" style="font-size:17px;font-weight:700">${escapeHtml(total)}</td></tr></table></td></tr>
+<tr><td style="padding:16px 0 4px;border-top:2px solid #d3dbc8"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${bundleDiscount ? `<tr><td style="padding:0 0 8px;font-size:14px;color:#1f6b45">Bundle discount</td><td align="right" style="padding:0 0 8px;font-size:14px;color:#1f6b45">−${escapeHtml(bundleDiscount)}</td></tr>` : ""}<tr><td style="font-size:15px;font-weight:600">Total paid</td><td align="right" style="font-size:17px;font-weight:700">${escapeHtml(total)}</td></tr></table></td></tr>
 </table></td></tr>
 <tr><td class="pad" style="padding:18px 36px 30px;font-size:14px;line-height:1.6;color:#4f6157"><p style="margin:0 0 12px">Secure links expire and have a download limit. They never reveal where the files are stored.</p><p style="margin:0">Need help? Contact <a href="mailto:${escapeHtml(supportEmail)}" style="color:#1b4332">${escapeHtml(supportEmail)}</a>.<br>The CloverLoop team</p></td></tr>
 </table></td></tr>
@@ -294,6 +297,7 @@ ${action}
         "",
       ];
     }),
+    ...(bundleDiscount ? [`Bundle discount: −${bundleDiscount}`] : []),
     `Total paid: ${total}`,
     "",
     `Need help? Contact ${supportEmail}.`,

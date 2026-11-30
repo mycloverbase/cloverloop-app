@@ -8,6 +8,7 @@ import {
   getPublishedStorefrontProduct,
 } from "@/lib/storefront/server";
 import { createSupabasePublicClient } from "@/lib/supabase/public";
+import { getPublishedBundleOffers } from "@/lib/cart/bundle-offers-server";
 import { getFreeProductConfig } from "@/lib/free-products/server";
 import {
   getPublishedStorefrontRazorpayConnectionStatus,
@@ -82,13 +83,14 @@ export default async function PublishedProductPage({
 
   const { product, storefront } = result;
   const supabase = createSupabasePublicClient();
-  const [creatorPaymentStatus, reviews] = await Promise.all([
+  const [creatorPaymentStatus, reviews, bundleOffers] = await Promise.all([
     product.isFree
       ? Promise.resolve("connected" as const)
       : getPublishedStorefrontRazorpayConnectionStatus(storefront.username),
     supabase
       ? getPublishedProductReviews(supabase, product.id)
       : Promise.resolve({ summary: null, reviews: [] }),
+    product.isFree ? Promise.resolve([]) : getPublishedBundleOffers(supabase, storefront.username),
   ]);
   const productUrl = `/${encodeURIComponent(storefront.username)}/product/${product.id}`;
   const storeUrl = `/${encodeURIComponent(storefront.username)}`;
@@ -136,6 +138,7 @@ export default async function PublishedProductPage({
           isRazorpayPurchaseEmailDeliveryConfigured() &&
           creatorPaymentStatus === "connected",
         supportEmail,
+        bundleOffers: bundleOffers.length ? bundleOffers : undefined,
       }}
       head={
         <script

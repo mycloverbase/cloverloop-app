@@ -6,6 +6,8 @@ import { SocialPlatformIcon } from "@/components/storefront/social-platform-icon
 import { ProductCatalog } from "@/components/storefront/product-catalog";
 import { StorefrontBio } from "@/components/storefront/storefront-bio";
 import { StorefrontCart } from "@/components/cart/storefront-cart";
+import { StorefrontBundleBanner } from "@/components/storefront/storefront-bundle-banner";
+import type { BundleOfferTier } from "@/lib/cart/bundle-offers";
 import { SendCheer } from "@/components/cheers/send-cheer";
 import { StorefrontEvents, type StorefrontEventCard, type StorefrontServiceCard } from "@/components/events/storefront-events";
 import {
@@ -39,6 +41,8 @@ export type StorefrontCommerce = {
   cheersEnabled?: boolean;
   /** Upcoming events and one-to-one services (Pro Creators). */
   events?: { events: StorefrontEventCard[]; services: StorefrontServiceCard[] };
+  /** Active "Buy X, get Y% off" tiers; shown and applied only when checkout is enabled. */
+  bundleOffers?: BundleOfferTier[];
 };
 
 type StorefrontHeaderView = Pick<
@@ -162,6 +166,9 @@ function ProductsSection({ store, commerce }: SectionProps) {
           </span>
         ) : null}
       </div>
+      {commerce?.checkoutEnabled && commerce.bundleOffers?.length && store.products.some((product) => !product.isFree) ? (
+        <StorefrontBundleBanner tiers={commerce.bundleOffers} />
+      ) : null}
       {store.products.length ? (
         <ProductCatalog
           products={store.products}
@@ -243,6 +250,7 @@ export function PublicStorefront({ store, commerce }: { store: StorefrontView; c
         <StorefrontCart
           supportEmail={commerce.supportEmail}
           showWhenEmpty={commerce.checkoutEnabled && store.products.some((product) => !product.isFree)}
+          bundleOffers={commerce.checkoutEnabled ? commerce.bundleOffers : undefined}
         />
       ) : null}
     </main>

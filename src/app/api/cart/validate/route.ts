@@ -8,6 +8,7 @@ import {
   isCartStorefrontUsername,
   type CartProductSnapshot,
 } from "@/lib/cart/cart";
+import { getPublishedBundleOffers } from "@/lib/cart/bundle-offers-server";
 import { getStorefrontCheckoutAvailability } from "@/lib/cart/server";
 
 export const runtime = "nodejs";
@@ -99,12 +100,16 @@ export async function POST(request: Request) {
     return product ? [product] : [];
   });
 
-  const checkout = await getStorefrontCheckoutAvailability(username);
+  const [checkout, bundleOffers] = await Promise.all([
+    getStorefrontCheckoutAvailability(username),
+    getPublishedBundleOffers(supabase, username),
+  ]);
 
   return jsonResponse({
     storefront: { username, name: storefrontResponse.data.store_name },
     items,
     unavailableProductIds: productIds.filter((id) => !products.has(id)),
     checkout,
+    bundleOffers,
   });
 }

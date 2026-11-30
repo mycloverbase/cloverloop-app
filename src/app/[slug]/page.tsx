@@ -15,6 +15,7 @@ import { CoursesLandingPage, DigitalProductsLandingPage } from "@/components/mar
 import { LegalPolicyPage } from "@/components/legal-policy-page";
 import { legalPolicyPages } from "@/lib/legal-policies";
 import { createSupabasePublicClient } from "@/lib/supabase/public";
+import { getPublishedBundleOffers } from "@/lib/cart/bundle-offers-server";
 import { getPublishedStorefront } from "@/lib/storefront/server";
 import { getStorefrontCheckoutAvailability, getSupportEmail } from "@/lib/cart/server";
 import { getStorefrontCheersEnabled } from "@/lib/cheers/server";
@@ -315,9 +316,11 @@ export default async function ContentPage({ params }: { params: Promise<{ slug: 
     if (!supabase) notFound();
     const storefront = await getPublishedStorefront(supabase, slug);
     if (!storefront) notFound();
-    const [cheersOn, eventListings] = await Promise.all([
+    const hasPaidProducts = storefront.products.some((product) => !product.isFree);
+    const [cheersOn, eventListings, bundleOffers] = await Promise.all([
       getStorefrontCheersEnabled(storefront.username),
       getStorefrontEventListings(storefront.username),
+      hasPaidProducts ? getPublishedBundleOffers(supabase, storefront.username) : Promise.resolve([]),
     ]);
     const checkout = cheersOn || storefront.products.some((product) => !product.isFree)
       ? await getStorefrontCheckoutAvailability(storefront.username)
@@ -330,6 +333,7 @@ export default async function ContentPage({ params }: { params: Promise<{ slug: 
           supportEmail: getSupportEmail(),
           cheersEnabled: cheersOn && checkout.enabled,
           events: eventListings.events.length || eventListings.services.length ? eventListings : undefined,
+          bundleOffers: bundleOffers.length ? bundleOffers : undefined,
         }}
       />
     );

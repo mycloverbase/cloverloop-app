@@ -737,3 +737,37 @@ main.storefront-shell .product-detail-price-block .product-detail-price {
     transition: none;
   }
 }
+
+/* ---------- Bundle offers ---------- */
+
+.storefront-cart-summary .is-bundle dt,
+.storefront-cart-summary .is-bundle dd,
+.storefront-cart-review .is-bundle span,
+.storefront-cart-review .is-bundle strong {
+  color: #15803d;
+  font-weight: 650;
+}
+
+.storefront-cart-bundle-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin: 0 0 10px;
+  border-radius: 9px;
+  padding: 8px 10px;
+  background: color-mix(in srgb, var(--store-accent, #a8c5a0) 18%, #fff);
+  color: var(--store-primary, #1b4332);
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.storefront-cart-bundle-hint svg {
+  flex: none;
+  margin-top: 1px;
+}
+
+.storefront-cart-bundle-hint.is-applied {
+  background: #ecfdf3;
+  color: #166534;
+}

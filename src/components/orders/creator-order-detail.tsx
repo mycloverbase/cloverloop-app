@@ -82,6 +82,12 @@ export function CreatorOrderDetail({ order, resend }: { order: OrderDetail; rese
           </ul>
           <dl className="order-totals">
             <div><dt>Subtotal</dt><dd>{formatOrderMoney(order.subtotalPaise, order.currency)}</dd></div>
+            {order.subtotalPaise > order.amountPaise ? (
+              <div className="is-discount">
+                <dt>Bundle discount</dt>
+                <dd>−{formatOrderMoney(order.subtotalPaise - order.amountPaise, order.currency)}</dd>
+              </div>
+            ) : null}
             <div className="is-total"><dt>Total paid</dt><dd>{formatOrderMoney(order.amountPaise, order.currency)}</dd></div>
             {order.refundAmountPaise ? (
               <div className="is-refund"><dt>Refunded</dt><dd>−{formatOrderMoney(order.refundAmountPaise, order.currency)}</dd></div>

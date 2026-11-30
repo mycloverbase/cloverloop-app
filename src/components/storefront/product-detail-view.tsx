@@ -9,6 +9,7 @@ import {
 } from "@/components/storefront/public-storefront";
 import { AddToCartButton } from "@/components/cart/add-to-cart-button";
 import { StorefrontCart } from "@/components/cart/storefront-cart";
+import { StorefrontBundleBanner } from "@/components/storefront/storefront-bundle-banner";
 import { discountPercent, formatInr } from "@/lib/cart/cart";
 import "@/components/cart/cart.css";
 import { ProductRatingBadge, ProductReviews, type ProductReviewData } from "@/components/reviews/product-reviews";
@@ -167,6 +168,9 @@ export function ProductDetailView({
                   </>
                 ) : null}
               </div>
+              {canAddToCart && commerce?.bundleOffers?.length ? (
+                <StorefrontBundleBanner tiers={commerce.bundleOffers} compact />
+              ) : null}
               {canAddToCart ? (
                 <>
                   <AddToCartButton
@@ -192,7 +196,13 @@ export function ProductDetailView({
         </section>
         <StorefrontFooter showSignupLink={false} />
       </div>
-      {commerce ? <StorefrontCart supportEmail={commerce.supportEmail} showWhenEmpty={canAddToCart} /> : null}
+      {commerce ? (
+        <StorefrontCart
+          supportEmail={commerce.supportEmail}
+          showWhenEmpty={canAddToCart}
+          bundleOffers={commerce.checkoutEnabled ? commerce.bundleOffers : undefined}
+        />
+      ) : null}
     </main>
   );
 }

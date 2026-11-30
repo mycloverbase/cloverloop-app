@@ -120,7 +120,7 @@ Dev-only pages (404 outside `next dev`) render real components with sample data 
 
 - `/dev/storefront-themes?theme=minimal|editorial|bold&palette=default|plum|clay|ink|mono&view=product&banner=custom&avatar=none&products=none&reviews=none`
 - `/dev/storefront-themes` also renders the cart (Add to cart, drawer, conflict dialog); add `cart=off` to hide it. The drawer calls `/api/cart/validate`, which won't find the sample products, so mock that route when testing the drawer.
-- `/dev/dashboard-preview?page=overview|storefront|products|orders|billing|reviews|profile|settings|help|auto-dm&state=empty` (`page=auto-dm&pro=0` or `&joined=1` shows the Auto DM states) (`page=storefront&published=1&social=1` shows a published store with sample social links) (`page=billing&billing=none|pending|active|cancelling|failed|ended&mode=test&reconnect=1` shows billing states; `page=gifts`, `page=events` and `page=events-form&type=workshop|live_show|service` show the Pro features). `/dev/storefront-themes` also takes `cheer=1`, `events=1` and `view=event|session` (`page=orders&order=1&resend=sent|limited|…` shows the order detail)
+- `/dev/dashboard-preview?page=overview|storefront|products|orders|billing|reviews|profile|settings|help|auto-dm&state=empty` (`page=auto-dm&pro=0` or `&joined=1` shows the Auto DM states) (`page=storefront&published=1&social=1` shows a published store with sample social links) (`page=products&bundles=none|off` shows the bundle offer editor empty or switched off) (`page=billing&billing=none|pending|active|cancelling|failed|ended&mode=test&reconnect=1` shows billing states; `page=gifts`, `page=events` and `page=events-form&type=workshop|live_show|service` show the Pro features). `/dev/storefront-themes` also takes `cheer=1`, `events=1`, `bundles=1` (sample bundle tiers) and `view=event|session` (`page=orders&order=1&resend=sent|limited|…` shows the order detail)
 
 ## Product reviews
 
@@ -129,6 +129,17 @@ Verified-buyer reviews with automated invitations 5 days after payment. Schema, 
 ## Cart, checkout and orders
 
 Buyers can check out several products from one creator in one Razorpay payment. The parent order is still a `razorpay_checkout_orders` row (commission, plan limits and webhooks are unchanged); products are rows in `razorpay_checkout_order_items` with one `product_purchase_entitlements` row each, and one consolidated purchase email has a signed link per entitlement. The cart is guest-only (`localStorage`, one creator, max 20). Schema and functions: `supabase/migrations/20261129120000_cart_checkout_orders.sql`; deployment order (migration before app), behaviour and the test checklist: `CART_CHECKOUT_DEPLOYMENT.md`.
+
+## Bundle offers
+
+- **What creators set:** "Buy X products, get Y% off" tiers, on the Products page.
+  - Up to 5 tiers per storefront.
+  - More products must give a bigger discount.
+  - One on/off switch per creator.
+  - Available on every plan.
+- **How it's applied:** only the best qualifying tier, as one cart-level discount off the subtotal. Order items keep full prices; the parent order stores `bundle_discount_paise` and the tier, and `amount_paise = subtotal_paise - bundle_discount_paise`.
+- **Keep the rounding in sync:** the charged discount is calculated only in `bundle_offer_for_cart` (SQL). `src/lib/cart/bundle-offers.ts` (`bundleDiscountPaise`) must keep exactly the same rounding: `greatest(least(floor(subtotal * pct / 100), subtotal - 100), 0)`.
+- **References:** schema in `supabase/migrations/20261203090000_bundle_offers.sql`; deploy steps, SQL checks and test checklist in `BUNDLE_OFFERS_DEPLOYMENT.md`.
 
 ## Pro Creator billing
 

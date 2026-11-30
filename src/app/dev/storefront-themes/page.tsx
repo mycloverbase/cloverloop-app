@@ -83,7 +83,15 @@ export default async function StorefrontThemePreviewPage({
   } : undefined;
   const commerce = query.cart === "off"
     ? undefined
-    : { checkoutEnabled: true, supportEmail: "info@cloverloop.in", cheersEnabled: query.cheer === "1", events: sampleEvents };
+    : {
+        checkoutEnabled: true,
+        supportEmail: "info@cloverloop.in",
+        cheersEnabled: query.cheer === "1",
+        events: sampleEvents,
+        bundleOffers: query.bundles === "1"
+          ? [{ minQuantity: 2, discountPercent: 10 }, { minQuantity: 3, discountPercent: 20 }]
+          : undefined,
+      };
 
   const store: StorefrontView = {
     store_name: "Aanya Mehra",

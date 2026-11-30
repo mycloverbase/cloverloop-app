@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { BundleOfferManager } from "@/components/storefront/bundle-offer-manager";
 import { ProductManager } from "@/components/storefront/product-manager";
+import { bundleOfferTiersFromRows } from "@/lib/cart/bundle-offers";
 import { PaymentSetupWarning } from "@/components/dashboard/payment-setup-warning";
 import { requireCreatorContext } from "@/lib/account/server";
 import { getMyPlanEntitlements } from "@/lib/account/entitlements";
@@ -55,6 +57,7 @@ export default async function CreatorProductsPage() {
     recentClaimsResponse,
     entitlements,
     paymentConnectionStatus,
+    bundleOffersResponse,
   ] = await Promise.all([
     getCreatorStorefront(supabase, user.id),
     getStorefrontSubcategoryOptions(supabase),
@@ -69,6 +72,7 @@ export default async function CreatorProductsPage() {
       .limit(50),
     getMyPlanEntitlements(supabase),
     getRazorpayCheckoutConnectionStatus(user.id),
+    supabase.from("storefront_bundle_offers").select("min_quantity,discount_percent,is_active").eq("user_id", user.id),
   ]);
   if (claimStatsResponse.error) {
     console.error("Could not load creator Lead Magnet claim statistics.", claimStatsResponse.error);
@@ -81,6 +85,14 @@ export default async function CreatorProductsPage() {
   const claimStats = (claimStatsResponse.data ?? []) as ClaimStat[];
   const productNames = new Map(claimStats.map((row) => [row.product_id, row.product_name]));
   const recentClaims = (recentClaimsResponse.data ?? []) as RecentClaim[];
+  // Bundle offers are optional: if they can't be loaded, the editor starts empty.
+  if (bundleOffersResponse.error) {
+    console.error("Could not load bundle offers.", { code: bundleOffersResponse.error.code });
+  }
+  const bundleRows = bundleOffersResponse.error ? [] : bundleOffersResponse.data ?? [];
+  const bundleTiers = bundleOfferTiersFromRows(bundleRows);
+  const bundleEnabled = bundleRows.length ? bundleRows.some((row) => row.is_active === true) : true;
+  const activePaidProductCount = (storefront?.products ?? []).filter((product) => product.isActive && !product.isFree).length;
 
   return (
     <div className="dashboard-page-content">
@@ -95,6 +107,12 @@ export default async function CreatorProductsPage() {
         freeProductLimit={entitlements.freeProductLimit}
         initialFreeListingCount={freeListingCount}
         initialPaidListingCount={paidListingCount}
+      />
+      <BundleOfferManager
+        initialTiers={bundleTiers}
+        initialEnabled={bundleEnabled}
+        activePaidProductCount={activePaidProductCount}
+        available={Boolean(storefront) && storefront?.status !== "deletion_pending"}
       />
       <section className="free-product-claims-section" aria-labelledby="free-product-claims-title">
         <div>

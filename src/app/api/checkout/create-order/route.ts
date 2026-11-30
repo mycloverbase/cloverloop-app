@@ -48,6 +48,11 @@ type CheckoutOrderRow = {
   should_create_provider_order: boolean;
   item_count: number;
   items: CheckoutOrderItem[];
+  // Bundle offers (20261203090000_bundle_offers.sql). Missing on databases without that migration.
+  subtotal_paise?: number;
+  bundle_discount_paise?: number;
+  bundle_min_quantity?: number | null;
+  bundle_discount_percent?: number | null;
 };
 
 const MAX_CART_ITEMS = 20;
@@ -83,6 +88,28 @@ function jsonResponse(body: Record<string, unknown>, status = 200) {
   });
 }
 
+/**
+ * Items carry full prices. With a bundle offer they add up to subtotal_paise, and
+ * subtotal_paise - bundle_discount_paise = amount_paise (what Razorpay charges). Without the
+ * bundle columns (older database), the items must add up to amount_paise as before.
+ */
+function totalsReconcile(row: Partial<CheckoutOrderRow> & { items: CheckoutOrderItem[]; amount_paise: number }): boolean {
+  const itemsTotal = row.items.reduce((total, item) => total + item.line_total_paise, 0);
+  if (typeof row.subtotal_paise !== "number" || typeof row.bundle_discount_paise !== "number") {
+    return itemsTotal === row.amount_paise;
+  }
+  const discount = row.bundle_discount_paise;
+  const tierRecorded = typeof row.bundle_min_quantity === "number" && typeof row.bundle_discount_percent === "number";
+  return (
+    Number.isSafeInteger(discount) &&
+    discount >= 0 &&
+    itemsTotal === row.subtotal_paise &&
+    row.subtotal_paise - discount === row.amount_paise &&
+    row.amount_paise >= 100 &&
+    (discount > 0) === tierRecorded
+  );
+}
+
 function isCheckoutOrderRow(value: unknown): value is CheckoutOrderRow {
   if (!value || typeof value !== "object") return false;
   const row = value as Partial<CheckoutOrderRow>;
@@ -96,7 +123,7 @@ function isCheckoutOrderRow(value: unknown): value is CheckoutOrderRow {
     Array.isArray(row.items) &&
     row.items.length > 0 &&
     row.items.every(isCheckoutOrderItem) &&
-    row.items.reduce((total, item) => total + item.line_total_paise, 0) === row.amount_paise
+    totalsReconcile(row as Partial<CheckoutOrderRow> & { items: CheckoutOrderItem[]; amount_paise: number })
   );
 }
 
@@ -319,6 +346,10 @@ export async function POST(request: Request) {
     return jsonResponse({ error: "Unable to start checkout." }, 500);
   }
   const order = rowValue;
+  const bundleDiscountPaise = order.bundle_discount_paise ?? 0;
+  const bundleOffer = bundleDiscountPaise > 0 && order.bundle_min_quantity && order.bundle_discount_percent
+    ? { minQuantity: order.bundle_min_quantity, discountPercent: order.bundle_discount_percent }
+    : null;
 
   if (environment === "live") {
     const salesLimitStatus = await checkCumulativeFreeSalesLimit(admin, order);
@@ -365,6 +396,7 @@ export async function POST(request: Request) {
               cloverloop_creator_id: order.creator_id,
               cloverloop_item_count: String(order.items.length),
               ...(order.items.length === 1 ? { cloverloop_product_id: order.items[0].product_id } : {}),
+              ...(bundleDiscountPaise > 0 ? { cloverloop_bundle_discount_paise: String(bundleDiscountPaise) } : {}),
             },
           }),
         },
@@ -434,6 +466,9 @@ export async function POST(request: Request) {
     orderNumber: order.order_number,
     razorpayOrderId,
     amount: order.amount_paise,
+    subtotal: order.subtotal_paise ?? order.amount_paise,
+    bundleDiscount: bundleDiscountPaise,
+    bundleOffer,
     currency: order.currency,
     publicKey: connection.publicToken,
     productName,

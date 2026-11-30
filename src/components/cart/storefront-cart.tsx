@@ -1,11 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { AlertCircle, ArrowLeft, LoaderCircle, ShoppingBag, Trash2, X } from "lucide-react";
+import { AlertCircle, ArrowLeft, BadgePercent, LoaderCircle, ShoppingBag, Trash2, X } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { CheckoutFlow, type CheckoutCartProblem } from "@/components/storefront/paid-product-checkout";
 import {
-  cartTotals,
+  bundleOfferLabel,
+  cartTotalsWithBundle,
+  normalizeBundleOfferTiers,
+  type BundleOfferTier,
+  type CartTotalsWithBundle,
+} from "@/lib/cart/bundle-offers";
+import {
   discountPercent,
   formatInr,
   reconcileCart,
@@ -28,7 +34,45 @@ type CheckoutSession = {
   storefrontUsername: string;
   storefrontName: string;
   items: CartItem[];
+  /** Bundle tiers as last confirmed by the server when checkout started. */
+  bundleOffers: BundleOfferTier[];
 };
+
+function parseBundleOffers(value: unknown): BundleOfferTier[] | null {
+  if (!Array.isArray(value)) return null;
+  return normalizeBundleOfferTiers(
+    value.flatMap((tier) => {
+      if (!tier || typeof tier !== "object") return [];
+      const record = tier as Record<string, unknown>;
+      return typeof record.minQuantity === "number" && typeof record.discountPercent === "number"
+        ? [{ minQuantity: record.minQuantity, discountPercent: record.discountPercent }]
+        : [];
+    }),
+  );
+}
+
+function plural(count: number, word: string) {
+  return `${count} ${word}${count === 1 ? "" : "s"}`;
+}
+
+/** "Add 1 more product to get 20% off your cart." / "20% bundle discount applied." */
+function bundleHint(totals: CartTotalsWithBundle): string | null {
+  const applied = totals.bundleOffer ? `${totals.bundleOffer.discountPercent}% bundle discount applied.` : null;
+  const next = totals.nextOffer
+    ? `Add ${plural(totals.nextOffer.minQuantity - totals.itemCount, "more product")} to get ${totals.nextOffer.discountPercent}% off your cart.`
+    : null;
+  return [applied, next].filter(Boolean).join(" ") || null;
+}
+
+function BundleSummaryLine({ totals }: { totals: CartTotalsWithBundle }) {
+  if (!totals.bundleOffer || totals.bundleDiscountPaise <= 0) return null;
+  return (
+    <div className="is-bundle">
+      <dt>Bundle offer ({bundleOfferLabel(totals.bundleOffer)})</dt>
+      <dd>−{formatInr(totals.bundleDiscountPaise)}</dd>
+    </div>
+  );
+}
 
 function changeMessage(change: CartChange): string {
   return change.type === "removed"
@@ -56,9 +100,12 @@ function isSnapshot(value: unknown): value is CartProductSnapshot {
 export function StorefrontCart({
   supportEmail,
   showWhenEmpty = true,
+  bundleOffers,
 }: {
   supportEmail: string | null;
   showWhenEmpty?: boolean;
+  /** Tiers from the page; replaced by the cart validation response once it arrives. */
+  bundleOffers?: BundleOfferTier[];
 }) {
   const cart = useCart();
   const titleId = useId();
@@ -71,10 +118,14 @@ export function StorefrontCart({
   const launcherRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const requestRef = useRef(0);
+  const [serverBundleOffers, setServerBundleOffers] = useState<BundleOfferTier[] | null>(null);
+  const serverBundleOffersRef = useRef<BundleOfferTier[] | null>(null);
 
   const items = cart?.items ?? [];
   const count = items.length;
-  const totals = cartTotals(items);
+  const tiers = serverBundleOffers ?? bundleOffers ?? [];
+  const totals = cartTotalsWithBundle(items, tiers);
+  const hint = tiers.length ? bundleHint(totals) : null;
   const productKey = cart ? `${cart.storefrontUsername}:${items.map((item) => item.productId).join(",")}` : "";
 
   const validate = useCallback(async (): Promise<CheckoutAvailability | null> => {
@@ -121,6 +172,11 @@ export function StorefrontCart({
         enabled: checkout.enabled === true,
         creatorPaymentNotConfigured: checkout.creatorPaymentNotConfigured === true,
       };
+      const confirmedTiers = parseBundleOffers(body.bundleOffers);
+      if (confirmedTiers) {
+        serverBundleOffersRef.current = confirmedTiers;
+        setServerBundleOffers(confirmedTiers);
+      }
       setValidation({ status: "ready", checkout: availability });
       return changes.length ? null : availability;
     } catch {
@@ -191,6 +247,7 @@ export function StorefrontCart({
       storefrontUsername: cart.storefrontUsername,
       storefrontName: cart.storefrontName,
       items: cart.items,
+      bundleOffers: serverBundleOffersRef.current ?? bundleOffers ?? [],
     });
   }
 
@@ -290,11 +347,17 @@ export function StorefrontCart({
 
             {!session && count ? (
               <footer className="storefront-cart-footer">
+                {hint ? (
+                  <p className={`storefront-cart-bundle-hint${totals.bundleOffer ? " is-applied" : ""}`} role="status">
+                    <BadgePercent size={16} aria-hidden="true" /> {hint}
+                  </p>
+                ) : null}
                 <dl className="storefront-cart-summary">
                   <div>
                     <dt>Subtotal ({count} {count === 1 ? "product" : "products"})</dt>
                     <dd>{formatInr(totals.subtotalPaise)}</dd>
                   </div>
+                  <BundleSummaryLine totals={totals} />
                   {totals.savingsPaise > 0 ? (
                     <div className="is-savings">
                       <dt>You save</dt>
@@ -397,7 +460,7 @@ function CheckoutStep({
   onCartProblem: (problem: CheckoutCartProblem) => void;
   onPaid: () => void;
 }) {
-  const totals = cartTotals(session.items);
+  const totals = cartTotalsWithBundle(session.items, session.bundleOffers);
   const count = session.items.length;
   return (
     <div className="storefront-cart-checkout">
@@ -413,6 +476,12 @@ function CheckoutStep({
             </span>
           </li>
         ))}
+        {totals.bundleOffer && totals.bundleDiscountPaise > 0 ? (
+          <li className="is-bundle">
+            <span>Bundle offer ({bundleOfferLabel(totals.bundleOffer)})</span>
+            <strong>−{formatInr(totals.bundleDiscountPaise)}</strong>
+          </li>
+        ) : null}
         <li className="is-total">
           <span>Total</span>
           <strong>{formatInr(totals.totalPaise)}</strong>

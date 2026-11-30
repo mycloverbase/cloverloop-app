@@ -232,6 +232,66 @@ describe("POST /api/checkout/create-order", () => {
     expect(mocks.razorpayApiRequest).not.toHaveBeenCalled();
   });
 
+  it("charges the bundle-discounted amount and records the discount in the Razorpay notes", async () => {
+    const bundleRow = {
+      ...cartOrderRow,
+      subtotal_paise: 49800,
+      bundle_discount_paise: 4980,
+      bundle_min_quantity: 2,
+      bundle_discount_percent: 10,
+      amount_paise: 44820,
+    };
+    mocks.createSupabaseAdminClient.mockReturnValue(createAdmin(bundleRow));
+    mocks.razorpayApiRequest.mockResolvedValue({
+      id: "order_bundle123",
+      amount: 44820,
+      currency: "INR",
+      receipt: orderRow.order_id,
+      status: "created",
+    });
+
+    const response = await POST(
+      makeRequest({
+        productIds: [productId, secondProductId],
+        storefrontUsername: "creator-a",
+        email: "buyer@example.com",
+        checkoutToken: "85ab1e94-38c3-4f4f-a20d-fc2f9192b33e",
+      }),
+    );
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    const providerBody = JSON.parse(mocks.razorpayApiRequest.mock.calls[0][2].body as string);
+    expect(providerBody.amount).toBe(44820);
+    expect(providerBody.notes.cloverloop_bundle_discount_paise).toBe("4980");
+    expect(body).toEqual(expect.objectContaining({
+      amount: 44820,
+      subtotal: 49800,
+      bundleDiscount: 4980,
+      bundleOffer: { minQuantity: 2, discountPercent: 10 },
+    }));
+  });
+
+  it.each([
+    ["a discount that doesn't match the total", { subtotal_paise: 49800, bundle_discount_paise: 4000, bundle_min_quantity: 2, bundle_discount_percent: 10, amount_paise: 44820 }],
+    ["items that don't add up to the subtotal", { subtotal_paise: 50000, bundle_discount_paise: 5180, bundle_min_quantity: 2, bundle_discount_percent: 10, amount_paise: 44820 }],
+    ["a discount without its tier", { subtotal_paise: 49800, bundle_discount_paise: 4980, bundle_min_quantity: null, bundle_discount_percent: null, amount_paise: 44820 }],
+  ])("refuses a bundle order with %s", async (_label, columns) => {
+    mocks.createSupabaseAdminClient.mockReturnValue(createAdmin({ ...cartOrderRow, ...columns }));
+
+    const response = await POST(
+      makeRequest({
+        productIds: [productId, secondProductId],
+        storefrontUsername: "creator-a",
+        email: "buyer@example.com",
+        checkoutToken: "85ab1e94-38c3-4f4f-a20d-fc2f9192b33e",
+      }),
+    );
+
+    expect(response.status).toBe(500);
+    expect(mocks.razorpayApiRequest).not.toHaveBeenCalled();
+  });
+
   it.each([
     ["duplicate products", [productId, productId]],
     ["more than 20 products", Array.from({ length: 21 }, (_, index) =>
