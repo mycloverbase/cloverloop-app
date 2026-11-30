@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getAvatarSignedUrl, getCreatorName, requireCreatorContext } from "@/lib/account/server";
 import { getMyPlanEntitlements } from "@/lib/account/entitlements";
+import { getProBillingConfig, isProBillingEnabled } from "@/lib/billing/config";
 import { DashboardOverview } from "@/components/dashboard/dashboard-overview";
 import {
   getRazorpayOAuthMode,
@@ -230,6 +231,7 @@ export default async function DashboardPage({
       storefront={storefront ? { status: storefront.status, username: storefront.username } : null}
       referralStatus={referralStatus}
       razorpayNeedsAttention={razorpayNeedsAttention}
+      proBillingAvailable={isProBillingEnabled() && getProBillingConfig(getRazorpayOAuthMode()) !== null}
       showOnboardingCard={showOnboardingCard}
       onboardingCompletedCount={onboardingCompletedCount}
       salesPeriod={salesPeriod}

@@ -34,6 +34,8 @@ export type DashboardOverviewProps = {
   usernameMessage: string;
   checklist: { label: string; complete: boolean }[];
   reviewSummary?: { count: number; average: number | null } | null;
+  /** Pro Creator subscriptions can be started from the Billing page. */
+  proBillingAvailable?: boolean;
 };
 
 function founderDate(value: string | null) {
@@ -59,6 +61,7 @@ export function DashboardOverview({
   usernameMessage,
   checklist,
   reviewSummary,
+  proBillingAvailable = false,
 }: DashboardOverviewProps) {
   const plan = creatorPlans[entitlements.plan];
   const monthlyPlanPrice = `₹${(entitlements.monthlyPricePaise / 100).toLocaleString("en-IN")}/month`;
@@ -256,12 +259,13 @@ export function DashboardOverview({
             </li>
           </ul>
           <section id="plan-change" className="dashboard-plan-upgrade">
-            <ChangeMyPlanControl currentPlan={entitlements.plan} />
+            <ChangeMyPlanControl currentPlan={entitlements.plan} proAvailable={proBillingAvailable} />
           </section>
           {entitlements.plan === "pro_creator" ? (
             <p>
               Pro subscription: {entitlements.subscriptionStatus ?? "Active"}
-              {entitlements.nextBillingAt ? ` · Next billing date ${founderDate(entitlements.nextBillingAt)}` : ""}
+              {entitlements.nextBillingAt ? ` · Current period ends ${founderDate(entitlements.nextBillingAt)}` : ""}
+              {" · "}<Link href="/dashboard/billing">Manage billing</Link>
             </p>
           ) : null}
           {entitlements.plan !== "pro_creator" && entitlements.subscriptionStatus ? (

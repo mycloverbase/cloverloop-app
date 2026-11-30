@@ -36,6 +36,7 @@ src/
       storefront/      # Publish / manage storefront
       products/        # Product CRUD
       orders/          # Creator order list, order detail, resend download links
+      billing/         # Plan & Pro Creator subscription (Razorpay Subscriptions)
       razorpay/        # Connect Razorpay account
       reviews/         # Creator review list and reporting
     storefront-preview/  # Unauthenticated storefront preview
@@ -117,7 +118,7 @@ Dev-only pages (404 outside `next dev`) render real components with sample data 
 
 - `/dev/storefront-themes?theme=minimal|editorial|bold&palette=default|plum|clay|ink|mono&view=product&banner=custom&avatar=none&products=none&reviews=none`
 - `/dev/storefront-themes` also renders the cart (Add to cart, drawer, conflict dialog); add `cart=off` to hide it. The drawer calls `/api/cart/validate`, which won't find the sample products, so mock that route when testing the drawer.
-- `/dev/dashboard-preview?page=overview|storefront|products|orders|reviews|profile|settings|help|instagram&state=empty` (`page=orders&order=1&resend=sent|limited|…` shows the order detail)
+- `/dev/dashboard-preview?page=overview|storefront|products|orders|billing|reviews|profile|settings|help|instagram&state=empty` (`page=billing&billing=none|pending|active|cancelling|failed|ended&mode=test&reconnect=1` shows billing states) (`page=orders&order=1&resend=sent|limited|…` shows the order detail)
 
 ## Product reviews
 
@@ -126,6 +127,10 @@ Verified-buyer reviews with automated invitations 5 days after payment. Schema, 
 ## Cart, checkout and orders
 
 Buyers can check out several products from one creator in one Razorpay payment. The parent order is still a `razorpay_checkout_orders` row (commission, plan limits and webhooks are unchanged); products are rows in `razorpay_checkout_order_items` with one `product_purchase_entitlements` row each, and one consolidated purchase email has a signed link per entitlement. The cart is guest-only (`localStorage`, one creator, max 20). Schema and functions: `supabase/migrations/20261129120000_cart_checkout_orders.sql`; deployment order (migration before app), behaviour and the test checklist: `CART_CHECKOUT_DEPLOYMENT.md`.
+
+## Pro Creator billing
+
+Pro Creator is a Razorpay subscription on CloverLoop's own Razorpay account (`RAZORPAY_BILLING_*` keys and a Pro plan ID per mode, not the creator OAuth apps). `creator_subscriptions` is synced from Razorpay's API on every webhook, checkout callback and a daily cron; `plan_entitlements` grants Pro through `creator_subscription_grants_pro`. Test-mode subscriptions only grant Pro to accounts with `billing_test_account` in auth app metadata. Setup, access rules and the test checklist: `PRO_CREATOR_BILLING_DEPLOYMENT.md`.
 
 ## Notes
 

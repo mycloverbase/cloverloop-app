@@ -19,6 +19,8 @@ import DashboardHelpPage from "@/app/dashboard/help/page";
 import { InstagramAutomations } from "@/components/dashboard/instagram-automations";
 import { CreatorReviews } from "@/components/reviews/creator-reviews";
 import { CreatorOrders } from "@/components/orders/creator-orders";
+import { ProBilling } from "@/components/billing/pro-billing";
+import { parseProBillingState } from "@/lib/billing/subscription-view";
 import { CreatorOrderDetail } from "@/components/orders/creator-order-detail";
 import { parseOrderDetailRow, parseOrderFilters, parseOrderListRows, type ResendOutcome } from "@/lib/orders/creator-orders";
 import type { CreatorProfile } from "@/lib/account/types";
@@ -222,6 +224,41 @@ export default async function DashboardPreviewPage({
           submittedAt: new Date(Date.UTC(2026, 10, 24 - index * 2)).toISOString(),
           reportStatus: reportStatus as "open" | null,
         }))}
+      />
+    );
+  } else if (page === "billing") {
+    // ?billing=none|pending|active|cancelling|failed|ended&mode=test|live&reconnect=1
+    const billingState = query.billing ?? "none";
+    const start = new Date(Date.UTC(2026, 10, 12, 9)).toISOString();
+    const end = new Date(Date.UTC(2026, 11, 12, 9)).toISOString();
+    const subscriptionRow = billingState === "none" ? null : {
+      status: { pending: "pending", active: "active", cancelling: "active", failed: "past_due", ended: "cancelled" }[billingState] ?? "active",
+      environment: query.mode === "test" ? "test" : "live",
+      current_period_start: billingState === "pending" ? null : start,
+      current_period_end: billingState === "pending" ? null : end,
+      cancel_at_period_end: billingState === "cancelling",
+      paid_count: billingState === "pending" ? 0 : 1,
+      created_at: start,
+      grants_pro: ["active", "cancelling", "failed"].includes(billingState),
+    };
+    const isPro = ["active", "cancelling", "failed"].includes(billingState);
+    content = (
+      <ProBilling
+        environment={query.mode === "test" ? "test" : "live"}
+        available={query.available !== "0"}
+        price={query.available === "0" ? null : "₹3,538.82"}
+        currentPlan={isPro ? "pro_creator" : "creator"}
+        platformFee={isPro ? 0 : 4}
+        reconnectRequired={query.reconnect === "1"}
+        state={parseProBillingState({
+          subscription: subscriptionRow,
+          payments: isPro || billingState === "ended" ? [
+            { payment_id: "pay_PqR8aBcDeFgH34", amount_paise: 353882, currency: "INR", status: "captured", paid_at: start, created_at: start },
+            ...(billingState === "failed" ? [{ payment_id: "pay_PqS1zYxWvU98", amount_paise: 353882, currency: "INR", status: "failed", paid_at: null, created_at: end }] : []),
+          ] : [],
+          base_plan: "creator",
+          billing_test_account: query.testAccount === "1",
+        })}
       />
     );
   } else if (page === "orders") {

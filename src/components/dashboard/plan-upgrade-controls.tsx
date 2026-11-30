@@ -15,8 +15,11 @@ const planNames: Record<CreatorPlanKey, string> = {
 
 export function ChangeMyPlanControl({
   currentPlan,
+  proAvailable = false,
 }: {
   currentPlan: CreatorPlanKey;
+  /** Pro Creator subscriptions are open (billing configured). */
+  proAvailable?: boolean;
 }) {
   const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
@@ -47,7 +50,8 @@ export function ChangeMyPlanControl({
   }
 
   const isCreatorUpgrade = currentPlan === "free" && selectedPlan === "creator";
-  const requiresSupport = selectedPlan !== currentPlan && (
+  const isProUpgrade = proAvailable && currentPlan !== "pro_creator" && selectedPlan === "pro_creator";
+  const requiresSupport = selectedPlan !== currentPlan && !isProUpgrade && (
     currentPlan === "pro_creator" ||
     (currentPlan === "creator" && selectedPlan === "free")
   );
@@ -79,16 +83,35 @@ export function ChangeMyPlanControl({
           >
             <option value="free">Free{currentPlan === "free" ? " (Current plan)" : ""}</option>
             <option value="creator">Creator{currentPlan === "creator" ? " (Current plan)" : ""}</option>
-            <option value="pro_creator" disabled>Pro Creator — ₹2,999/month (coming soon)</option>
+            <option value="pro_creator" disabled={!proAvailable && currentPlan !== "pro_creator"}>
+              Pro Creator — ₹2,999/month{currentPlan === "pro_creator" ? " (Current plan)" : proAvailable ? "" : " (coming soon)"}
+            </option>
           </select>
 
-          <div className="plan-change-upcoming">
-            <strong>Pro Creator is coming soon</strong>
-            <p>₹2,999/month plus applicable GST, with a 0% CloverLoop platform fee. Payment-provider charges are separate.</p>
-            <p>Subscription setup is not available yet.</p>
-          </div>
+          {!proAvailable && currentPlan !== "pro_creator" ? (
+            <div className="plan-change-upcoming">
+              <strong>Pro Creator is coming soon</strong>
+              <p>₹2,999/month plus applicable GST, with a 0% CloverLoop platform fee. Payment-provider charges are separate.</p>
+              <p>Subscription setup is not available yet.</p>
+            </div>
+          ) : null}
 
-          {isCreatorUpgrade ? (
+          {isProUpgrade ? (
+            <div className="plan-change-confirmation" aria-live="polite">
+              <span className="plan-change-confirmation-label">Pro Creator charges</span>
+              <p>
+                ₹2,999/month plus applicable GST, billed monthly by Razorpay until you cancel, with a 0% CloverLoop platform fee. Payment-provider charges are separate.
+              </p>
+              <Link className="button" href="/dashboard/billing">Continue to billing</Link>
+            </div>
+          ) : currentPlan === "pro_creator" && selectedPlan !== "pro_creator" ? (
+            <div className="plan-change-support" role="status">
+              <p>
+                To leave Pro Creator, cancel your subscription on the Billing page. Pro stays active until the end of the period you&apos;ve paid for.
+              </p>
+              <Link href="/dashboard/billing">Manage billing</Link>
+            </div>
+          ) : isCreatorUpgrade ? (
             <div className="plan-change-confirmation" aria-live="polite">
               <span className="plan-change-confirmation-label">Creator plan charges</span>
               <p>

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   ChevronDown,
+  CreditCard,
   CircleHelp,
   MoreHorizontal,
   LayoutDashboard,
@@ -54,6 +55,7 @@ const navigation = [
   { href: "/dashboard/reviews", label: "Reviews", icon: Star },
   { href: "/dashboard/instagram-automations", label: "Instagram Automations", icon: MessageCircle },
   { href: "/dashboard/profile", label: "My Profile", icon: UserRound },
+  { href: "/dashboard/billing", label: "Billing", icon: CreditCard },
   { href: "/dashboard/settings", label: "Settings", icon: Settings },
   { href: "/dashboard/help", label: "Help & Support", icon: CircleHelp },
   { href: "/pricing", label: "Pricing", icon: Tag },

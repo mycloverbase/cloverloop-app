@@ -178,7 +178,7 @@ function maskEmail(email: string): string {
   return `${localPart.slice(0, 1)}${"*".repeat(Math.min(Math.max(localPart.length - 1, 2), 6))}@${domain}`;
 }
 
-async function loadCheckoutScript(): Promise<boolean> {
+export async function loadCheckoutScript(): Promise<boolean> {
   if (window.Razorpay) return true;
 
   const existing = document.querySelector<HTMLScriptElement>(
