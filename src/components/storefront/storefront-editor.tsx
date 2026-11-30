@@ -456,11 +456,6 @@ export function StorefrontEditor({ initialStorefront }: { initialStorefront: Sto
           <h1>Storefront</h1>
           <p>Set up one shareable page for your creator identity and upcoming work.</p>
         </div>
-        {status !== "deletion_pending" ? (
-          <button type="button" className="button button-secondary" onClick={openDesktopPreview}>
-            <ExternalLink size={16} aria-hidden="true" /> Desktop Preview
-          </button>
-        ) : null}
       </header>
 
       <section className="dashboard-card storefront-status-card" aria-label="Storefront status">
@@ -604,30 +599,6 @@ export function StorefrontEditor({ initialStorefront }: { initialStorefront: Sto
                       />
                     </div>
                   </div>
-                  <fieldset className="storefront-theme-picker" disabled={locked}>
-                    <legend>Storefront theme</legend>
-                    <div className="storefront-theme-options">
-                      {([
-                        ["minimal", "Minimal", "Open space, quiet borders and a centered profile."],
-                        ["editorial", "Editorial", "A structured, text-led layout with strong typographic hierarchy."],
-                        ["bold", "Bold", "A high-contrast creator header and expressive card grid."],
-                      ] as [StorefrontTheme, string, string][]).map(([theme, title, description]) => (
-                        <label className={draft.theme === theme ? "selected" : ""} key={theme}>
-                          <input
-                            type="radio"
-                            name="storefront-theme"
-                            value={theme}
-                            checked={draft.theme === theme}
-                            onChange={() => changeDraft((current) => ({ ...current, theme }))}
-                          />
-                          <span className={`storefront-theme-swatch storefront-theme-swatch-${theme}`} aria-hidden="true" />
-                          <strong>{title}</strong>
-                          <small>{description}</small>
-                        </label>
-                      ))}
-                    </div>
-                    <p className="storefront-inline-note">Changes appear in Preview before you publish them.</p>
-                  </fieldset>
                   <fieldset className="storefront-color-settings" disabled={locked}>
                     <legend>Store colours</legend>
                     <label>
@@ -755,9 +726,38 @@ export function StorefrontEditor({ initialStorefront }: { initialStorefront: Sto
 
               <section className="storefront-step-fields storefront-final-preview" aria-labelledby="storefront-final-title">
                   <div className="storefront-step-intro">
-                    <h3 id="storefront-final-title">Preview your storefront</h3>
+                    <div className="storefront-preview-heading">
+                      <h3 id="storefront-final-title">Preview your storefront</h3>
+                      <button type="button" className="button button-secondary storefront-desktop-preview-button" onClick={openDesktopPreview}>
+                        <ExternalLink size={16} aria-hidden="true" /> Desktop Preview
+                      </button>
+                    </div>
                     <p>Preview the mobile storefront here, or open a full-size desktop preview. New storefronts need a store name, username, profile image and at least one active paid product. Existing published storefronts can publish changes without one.</p>
                   </div>
+                  <fieldset className="storefront-theme-picker storefront-theme-picker-compact" disabled={locked}>
+                    <legend>Storefront theme</legend>
+                    <div className="storefront-theme-options">
+                      {([
+                        ["minimal", "Minimal", "Open space, quiet borders and a centered profile."],
+                        ["editorial", "Editorial", "A structured, text-led layout with strong typographic hierarchy."],
+                        ["bold", "Bold", "A high-contrast creator header and expressive card grid."],
+                      ] as [StorefrontTheme, string, string][]).map(([theme, title, description]) => (
+                        <label className={draft.theme === theme ? "selected" : ""} key={theme}>
+                          <input
+                            type="radio"
+                            name="storefront-theme"
+                            value={theme}
+                            checked={draft.theme === theme}
+                            onChange={() => changeDraft((current) => ({ ...current, theme }))}
+                          />
+                          <span className={`storefront-theme-swatch storefront-theme-swatch-${theme}`} aria-hidden="true" />
+                          <strong>{title}</strong>
+                          <small>{description}</small>
+                        </label>
+                      ))}
+                    </div>
+                    <p className="storefront-inline-note">Changes appear in Preview before you publish them.</p>
+                  </fieldset>
                   <StorefrontPreviewFrame store={previewStore} device="mobile" />
                   <div className="storefront-publish-checklist">
                     <strong>Before publishing</strong>

@@ -401,6 +401,8 @@ export type AdminWaitlistRow = {
   useCase: string | null;
   status: (typeof WAITLIST_STATUSES)[number];
   createdAt: string;
+  planKey: string;
+  foundingCreator: boolean;
 };
 
 export function parseAdminWaitlist(value: unknown): { total: number; entries: AdminWaitlistRow[] } {
@@ -420,6 +422,8 @@ export function parseAdminWaitlist(value: unknown): { total: number; entries: Ad
         useCase: nullableText(row.use_case),
         status,
         createdAt: text(row.created_at),
+        planKey: text(row.plan_key) || "free",
+        foundingCreator: row.founder_status === "active",
       }];
     }),
   };

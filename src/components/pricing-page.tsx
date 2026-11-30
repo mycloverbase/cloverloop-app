@@ -26,7 +26,7 @@ const pricingFaqs = [
   },
   {
     question: "What is the difference between Free, Creator and Pro Creator?",
-    answer: "Free costs ₹0/month, has a 0% platform fee up to ₹10,000 cumulative Gross Sales per creator account lifetime and includes one paid product listing and five free product listings per account lifetime. The cap does not reset monthly. Creator costs ₹0/month with a 4% platform fee, unlimited paid and free listings, and no cumulative Gross Sales limit. Pro Creator costs ₹2,999/month with a 0% platform fee and unlimited paid and free listings. Provider processing charges are separate.",
+    answer: "Free costs ₹0/month, has a 0% platform fee up to ₹10,000 cumulative Gross Sales per creator account lifetime and includes one paid product listing and five free product listings per account lifetime. The cap does not reset monthly. Creator costs ₹0/month with a 4% platform fee, unlimited paid and free listings, and no cumulative Gross Sales limit. Pro Creator costs ₹2,999/month with a 0% platform fee and unlimited paid and free listings, and adds Events (workshops, live shows and one-to-one bookings), Gifts (Send a Cheer) and, when it launches, Auto DM. Provider processing charges are separate.",
   },
   {
     question: "What happens when I reach the Free plan's cumulative Gross Sales limit?",

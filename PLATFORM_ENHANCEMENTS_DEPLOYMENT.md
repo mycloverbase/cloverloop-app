@@ -133,8 +133,9 @@ Every action writes `admin_audit_log` (admin, target user, action, target ID, me
 
 - **Renamed:** "Instagram Automations" is now **Auto DM** at `/dashboard/auto-dm`; the old URL redirects there.
 - **BETA badges:** the sidebar shows BETA next to Gifts, Events and Auto DM.
-- **Pro Creators only:** only Pro Creators can join the waitlist, enforced in the database. Each creator can join once.
+- **Open waitlist:** any creator on any plan can join to register interest; each creator can join once. Auto DM itself is planned as a Pro Creator feature at launch. The admin list shows each sign-up's plan and Founding Creator status (`20261202130000_auto_dm_waitlist_all_creators.sql`).
 - **Inactive:** while `AUTO_DM_LIVE` is unset, the Instagram connect route redirects to the Auto DM page and the Instagram automation cron does nothing. The existing Instagram code is kept for launch.
+- **Instagram tables aren't in production:** migration `20261112100000` is marked applied in the remote history but was never run. Before setting `AUTO_DM_LIVE=true`, add a new migration that creates those tables and push it with `supabase db push --remote`.
 
 ## Other changes
 
@@ -168,8 +169,7 @@ Every action writes `admin_audit_log` (admin, target user, action, target ID, me
 - [ ] Desktop is unchanged.
 
 **Auto DM**
-- [ ] A non-Pro account sees the upgrade prompt.
-- [ ] A Pro account joins once; a second attempt is refused.
+- [ ] Free, Creator and Pro accounts can all join once; a second attempt is refused.
 - [ ] The admin waitlist shows the entry.
 
 **Admin**

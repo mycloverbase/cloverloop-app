@@ -1,6 +1,11 @@
 "use client";
 
 import { useState } from "react";
+
+/** Long profile URLs: when a field isn't being edited, show its end, where the username is. */
+function showUrlEnd(input: HTMLInputElement | null) {
+  if (input && document.activeElement !== input) input.scrollLeft = input.scrollWidth;
+}
 import { Link2, Plus, Trash2 } from "lucide-react";
 import { SocialPlatformIcon } from "@/components/storefront/social-platform-icon";
 import {
@@ -97,6 +102,8 @@ export function SocialLinksEditor({
                     placeholder={socialUrlPrefix(link.platform) || "https://"}
                     value={link.url}
                     disabled={disabled}
+                    ref={showUrlEnd}
+                    onBlur={(event) => showUrlEnd(event.currentTarget)}
                     onChange={(event) => updateSocialLink(link.id, "url", event.target.value)}
                   />
                 </label>

@@ -491,12 +491,43 @@
     display: block;
   }
 
+  /* Compact rows: order + total, buyer, then products with the status on the right. */
+  .order-list-heading {
+    padding: 12px 14px 8px;
+  }
+
   .order-table tr {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    gap: 6px 12px;
+    gap: 2px 10px;
     border-top: 1px solid #eef2ee;
-    padding: 14px 18px;
+    padding: 10px 14px;
+  }
+
+  .order-table time {
+    margin-top: 0;
+    font-size: 0.74rem;
+  }
+
+  .order-table td[data-label="Buyer"] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 6px;
+    margin-top: 4px;
+    font-size: 0.82rem;
+  }
+
+  .order-table td[data-label="Buyer"] .order-muted {
+    font-size: 0.76rem;
+  }
+
+  .order-table td[data-label="Products"] {
+    font-size: 0.8rem;
+  }
+
+  .order-pagination {
+    padding: 10px 14px;
   }
 
   .order-table td {
@@ -506,9 +537,9 @@
 
   .order-table td[data-label="Order"] { grid-column: 1; }
   .order-table td[data-label="Total"] { grid-column: 2; grid-row: 1; }
-  .order-table td[data-label="Buyer"],
-  .order-table td[data-label="Products"] { grid-column: 1 / -1; }
-  .order-table td[data-label="Status"] { grid-column: 1 / -1; display: flex; gap: 8px; align-items: center; }
+  .order-table td[data-label="Buyer"] { grid-column: 1 / -1; }
+  .order-table td[data-label="Products"] { grid-column: 1; align-self: center; }
+  .order-table td[data-label="Status"] { grid-column: 2; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 4px 8px; }
 
   .order-table tbody tr:hover td {
     background: transparent;

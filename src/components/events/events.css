@@ -536,6 +536,20 @@ a.events-choice:hover {
 }
 
 @media (max-width: 640px) {
+  /* Pro notice: icon and text on top, full-width button below. */
+  .events-locked {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    gap: 12px;
+  }
+
+  .events-locked .button {
+    grid-column: 1 / -1;
+    width: 100%;
+    justify-content: center;
+  }
+
   .events-grid-2,
   .events-grid-3,
   .events-metrics {

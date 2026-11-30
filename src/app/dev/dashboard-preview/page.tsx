@@ -133,8 +133,19 @@ export default async function DashboardPreviewPage({
     profile_image_path: "preview",
     banner_image_path: null,
     theme: (query.theme as StorefrontDisplay["theme"]) ?? "minimal",
-    customization: { ...DEFAULT_STOREFRONT_CUSTOMIZATION, products: [] },
-    status: "draft",
+    customization: {
+      ...DEFAULT_STOREFRONT_CUSTOMIZATION,
+      products: [],
+      socialLinks: query.social === "1"
+        ? [
+            { id: "s1", platform: "Instagram", label: "Instagram", url: "https://www.instagram.com/abhijitraymusic" },
+            { id: "s2", platform: "Facebook", label: "Facebook", url: "https://www.facebook.com/abhijitraymusic" },
+            { id: "s3", platform: "YouTube", label: "YouTube", url: "https://www.youtube.com/@abhijitraymusic" },
+            { id: "s4", platform: "Threads", label: "Threads", url: "https://www.threads.net/@abhijitraymusic" },
+          ]
+        : [],
+    },
+    status: query.published === "1" ? "published" : "draft",
     published_at: null,
     unpublished_at: null,
     deleted_at: null,

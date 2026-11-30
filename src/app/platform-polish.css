@@ -601,3 +601,117 @@ main.free-product-download-page .free-product-download-card .button {
 .creator-dashboard .dashboard-mobile-more-menu .dashboard-nav-beta {
   margin-left: 6px;
 }
+
+/* ---------- Storefront editor: preview heading, theme picker beside the preview ---------- */
+
+.creator-dashboard .storefront-preview-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.creator-dashboard .storefront-preview-heading h3 {
+  margin: 0;
+}
+
+.creator-dashboard .storefront-desktop-preview-button {
+  display: inline-flex;
+  min-height: 38px;
+  align-items: center;
+  gap: 6px;
+  padding-inline: 14px;
+  font-size: 0.86rem;
+}
+
+.creator-dashboard .storefront-theme-picker-compact {
+  padding: 12px 14px 14px;
+}
+
+.creator-dashboard .storefront-theme-picker-compact .storefront-theme-options {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.creator-dashboard .storefront-theme-picker-compact .storefront-theme-options label {
+  min-height: 0;
+  gap: 6px;
+  padding: 9px;
+}
+
+.creator-dashboard .storefront-theme-picker-compact .storefront-theme-swatch {
+  height: 40px;
+}
+
+.creator-dashboard .storefront-theme-picker-compact .storefront-inline-note {
+  margin: 8px 0 0;
+  font-size: 0.76rem;
+}
+
+@media (min-width: 1200px) {
+  /* Theme picker and phone share the sticky preview column, so the phone is a little shorter. */
+  .creator-dashboard .storefront-final-preview .storefront-preview-frame.storefront-preview-mobile {
+    height: min(720px, calc(100vh - 300px));
+    min-height: 480px;
+  }
+}
+
+@media (max-width: 760px) {
+  .creator-dashboard .storefront-theme-picker-compact .storefront-theme-options small {
+    display: none;
+  }
+
+  .creator-dashboard .storefront-theme-picker-compact .storefront-theme-options strong {
+    font-size: 0.8rem;
+    text-align: center;
+  }
+
+  /* Status actions: a 2 x 2 grid instead of four stacked buttons. */
+  .creator-dashboard .storefront-status-actions {
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .creator-dashboard .storefront-status-actions > * {
+    width: 100%;
+    min-width: 0;
+    justify-content: center;
+    padding-inline: 8px;
+    font-size: 0.82rem;
+    white-space: nowrap;
+  }
+
+  /* Social links: smaller text so full profile URLs fit. */
+  .creator-dashboard .storefront-social-link-field {
+    min-height: 44px;
+    gap: 8px;
+    padding: 0 9px;
+  }
+
+  .creator-dashboard .storefront-social-link-field input {
+    min-height: 42px;
+    font-size: 0.72rem;
+    letter-spacing: -0.01em;
+  }
+
+  .creator-dashboard .storefront-social-editor-row {
+    grid-template-columns: minmax(0, 1fr) 34px;
+    gap: 6px;
+  }
+
+  .creator-dashboard .storefront-social-editor-row .dashboard-icon-button {
+    width: 34px;
+    min-width: 34px;
+    height: 34px;
+    min-height: 34px;
+    margin-top: 5px;
+  }
+
+  .creator-dashboard .storefront-social-link-icon svg {
+    width: 18px;
+    height: 18px;
+  }
+}

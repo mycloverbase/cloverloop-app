@@ -1,8 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useRef, useState, useTransition } from "react";
-import { CheckCircle2, Clock, Lock, MessageCircle, Send, Sparkles } from "lucide-react";
+import { CheckCircle2, Clock, MessageCircle, Send, Sparkles } from "lucide-react";
 import { joinAutoDmWaitlistAction } from "@/app/dashboard/auto-dm/actions";
 import { AUTO_DM_USE_CASE_MAX, type AutoDmWaitlistEntry } from "@/lib/auto-dm";
 import "./auto-dm.css";
@@ -56,7 +55,7 @@ export function AutoDm({
     <div className="dashboard-page-content auto-dm-page">
       <header className="dashboard-page-heading">
         <div>
-          <span className="eyebrow">Pro Creator · Coming soon</span>
+          <span className="eyebrow">Coming soon · Waitlist open to all creators</span>
           <h1>Auto DM</h1>
           <p>Automatically engage with your Instagram audience, deliver resources, and grow your creator business through intelligent DMs.</p>
         </div>
@@ -75,20 +74,14 @@ export function AutoDm({
             <li>Send your Lead Magnets and product links where your audience already is.</li>
             <li>Grow your email list from Instagram without copying and pasting.</li>
           </ul>
-          <p className="auto-dm-note">Auto DM isn&apos;t live yet, so nothing is connected or sent from your Instagram account. Join the waitlist to get early access.</p>
+          <p className="auto-dm-note">
+            Auto DM isn&apos;t live yet, so nothing is connected or sent from your Instagram account. Any creator can join the
+            waitlist to register interest.{isPro ? "" : " Auto DM will be part of Pro Creator when it launches."}
+          </p>
         </div>
       </section>
 
-      {!isPro ? (
-        <section className="dashboard-card auto-dm-locked" aria-labelledby="auto-dm-locked-title">
-          <span className="auto-dm-locked-icon"><Lock size={18} aria-hidden="true" /></span>
-          <div>
-            <h2 id="auto-dm-locked-title">Auto DM is part of Pro Creator</h2>
-            <p>Upgrade to Pro Creator to join the waitlist and get early access when Auto DM launches.</p>
-          </div>
-          <Link className="button" href="/dashboard/billing">Upgrade to Pro</Link>
-        </section>
-      ) : joined ? (
+      {joined ? (
         <section className="dashboard-card auto-dm-joined" aria-labelledby="auto-dm-joined-title" role="status">
           <CheckCircle2 size={24} aria-hidden="true" />
           <div>

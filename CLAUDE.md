@@ -39,7 +39,7 @@ src/
       billing/         # Plan & Pro Creator subscription (Razorpay Subscriptions)
       gifts/           # Send a Cheer: gifts received (Pro)
       events/          # Events (Pro): workshops, live shows, one-to-one services, bookings, Google Calendar
-      auto-dm/         # Auto DM (Pro, coming soon): waitlist only
+      auto-dm/         # Auto DM (coming soon; Pro at launch): waitlist open to all creators
       razorpay/        # Connect Razorpay account
     storefront-preview/  # Unauthenticated storefront preview
     blog/ guides/ resources/ compare/  # SEO content pages
@@ -120,7 +120,7 @@ Dev-only pages (404 outside `next dev`) render real components with sample data 
 
 - `/dev/storefront-themes?theme=minimal|editorial|bold&palette=default|plum|clay|ink|mono&view=product&banner=custom&avatar=none&products=none&reviews=none`
 - `/dev/storefront-themes` also renders the cart (Add to cart, drawer, conflict dialog); add `cart=off` to hide it. The drawer calls `/api/cart/validate`, which won't find the sample products, so mock that route when testing the drawer.
-- `/dev/dashboard-preview?page=overview|storefront|products|orders|billing|reviews|profile|settings|help|auto-dm&state=empty` (`page=auto-dm&pro=0` or `&joined=1` shows the Auto DM states) (`page=billing&billing=none|pending|active|cancelling|failed|ended&mode=test&reconnect=1` shows billing states; `page=gifts`, `page=events` and `page=events-form&type=workshop|live_show|service` show the Pro features). `/dev/storefront-themes` also takes `cheer=1`, `events=1` and `view=event|session` (`page=orders&order=1&resend=sent|limited|…` shows the order detail)
+- `/dev/dashboard-preview?page=overview|storefront|products|orders|billing|reviews|profile|settings|help|auto-dm&state=empty` (`page=auto-dm&pro=0` or `&joined=1` shows the Auto DM states) (`page=storefront&published=1&social=1` shows a published store with sample social links) (`page=billing&billing=none|pending|active|cancelling|failed|ended&mode=test&reconnect=1` shows billing states; `page=gifts`, `page=events` and `page=events-form&type=workshop|live_show|service` show the Pro features). `/dev/storefront-themes` also takes `cheer=1`, `events=1` and `view=event|session` (`page=orders&order=1&resend=sent|limited|…` shows the order detail)
 
 ## Product reviews
 
@@ -148,7 +148,7 @@ Gifts (`creator_cheers`) and bookings (`event_bookings`) are their own records, 
   - Removing an account is a deactivation: a sign-in ban plus a storefront lock. Nothing is deleted.
   - Unpublishing a product or storefront sets an admin lock that the creator can't undo.
   - Every admin action writes `admin_audit_log`.
-- **Auto DM:** stays inactive until `AUTO_DM_LIVE=true`.
+- **Auto DM:** stays inactive until `AUTO_DM_LIVE=true`. Any creator can join the waitlist (`20261202130000_auto_dm_waitlist_all_creators.sql`); the feature itself is planned for Pro Creator at launch.
 - **References:** the schema is in `supabase/migrations/20261202090000_platform_enhancements.sql`. DNS, Resend and Supabase SMTP setup, plus the test checklist, are in `PLATFORM_ENHANCEMENTS_DEPLOYMENT.md`.
 
 ## Notes

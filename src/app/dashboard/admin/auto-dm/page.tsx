@@ -11,6 +11,7 @@ import {
   pageCount,
   parseAdminWaitlist,
   parseAdminWaitlistFilters,
+  planLabel,
 } from "@/lib/admin/management";
 
 export const metadata: Metadata = {
@@ -45,7 +46,7 @@ export default async function AdminAutoDmWaitlistPage({
         <div>
           <span className="eyebrow">Admin-only</span>
           <h1>Auto DM waitlist</h1>
-          <p>{list.total.toLocaleString("en-IN")} Pro Creators {filtered ? "match" : "have joined"}. Auto DM isn&apos;t live, so nothing is sent from Instagram.</p>
+          <p>{list.total.toLocaleString("en-IN")} {list.total === 1 ? "creator" : "creators"} {filtered ? "match" : "have joined"}, on any plan. Auto DM isn&apos;t live, so nothing is sent from Instagram.</p>
         </div>
       </header>
 
@@ -79,6 +80,7 @@ export default async function AdminAutoDmWaitlistPage({
               <thead>
                 <tr>
                   <th scope="col">Creator</th>
+                  <th scope="col">Plan</th>
                   <th scope="col">Instagram</th>
                   <th scope="col">Use case</th>
                   <th scope="col">Joined</th>
@@ -91,6 +93,10 @@ export default async function AdminAutoDmWaitlistPage({
                     <td data-label="Creator">
                       <Link href={`/dashboard/admin/users/${entry.creatorId}`}><strong>{entry.creatorName}</strong></Link>
                       <span className="order-muted">{entry.email}</span>
+                    </td>
+                    <td data-label="Plan">
+                      {planLabel(entry.planKey)}
+                      {entry.foundingCreator ? <span className="order-muted">Founding Creator</span> : null}
                     </td>
                     <td data-label="Instagram">
                       <a className="admin-link-external" href={`https://www.instagram.com/${encodeURIComponent(entry.instagramUsername)}/`} target="_blank" rel="noopener noreferrer nofollow">
@@ -115,7 +121,7 @@ export default async function AdminAutoDmWaitlistPage({
       ) : (
         <section className="dashboard-card order-empty">
           <h2>{filtered ? "No registrations match" : "No registrations yet"}</h2>
-          <p>{filtered ? "Try another search." : "Pro Creators can join from Auto DM in their dashboard."}</p>
+          <p>{filtered ? "Try another search." : "Creators can join from Auto DM in their dashboard."}</p>
         </section>
       )}
     </div>

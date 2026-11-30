@@ -37,7 +37,13 @@ export const pricingPlans = [
     calculatorFee: "0%",
     platformFee: (grossSales: number) => grossSales * 0,
     description: "For creators who prefer a 0% platform fee with a monthly plan.",
-    features: ["Unlimited paid and free product listings", "No cumulative Gross Sales limit"],
+    features: [
+      "Unlimited paid and free product listings",
+      "No cumulative Gross Sales limit",
+      "Events: sell tickets to online workshops and live shows, and take paid one-to-one bookings",
+      "Gifts: let fans send you a gift from your storefront with Send a Cheer, from ₹50",
+      "Auto DM (coming soon): automatic Instagram DMs that deliver your resources",
+    ],
   },
 ];
 
