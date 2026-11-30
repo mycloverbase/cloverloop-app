@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   processRazorpayPartnerWebhookQueue: vi.fn(),
   processRazorpayPurchaseEmailQueue: vi.fn(),
   processRazorpayCommissionAuthorisationEmailQueue: vi.fn(),
+  processCheerConfirmationEmails: vi.fn(),
 }));
 
 vi.mock("@/lib/supabase/admin", () => ({
@@ -30,6 +31,10 @@ vi.mock("@/lib/razorpay/commission-authorisation-email", () => ({
     mocks.processRazorpayCommissionAuthorisationEmailQueue,
 }));
 
+vi.mock("@/lib/cheers/server", () => ({
+  processCheerConfirmationEmails: mocks.processCheerConfirmationEmails,
+}));
+
 import { GET } from "@/app/api/cron/razorpay-webhook-process/route";
 
 beforeEach(() => {
@@ -37,6 +42,7 @@ beforeEach(() => {
   vi.stubEnv("CRON_SECRET", "cron-secret");
   mocks.isRazorpayPartnerWebhookFulfillmentEnabled.mockReturnValue(true);
   mocks.createSupabaseAdminClient.mockReturnValue({ rpc: vi.fn() });
+  mocks.processCheerConfirmationEmails.mockResolvedValue({ claimed: 0, sent: 0, failed: 0 });
   mocks.processRazorpayPartnerWebhookQueue.mockResolvedValue({
     claimed: 2,
     processed: 1,
@@ -97,6 +103,7 @@ describe("GET /api/cron/razorpay-webhook-process", () => {
         retried: 0,
         failed: 0,
       },
+      cheerEmails: { claimed: 0, sent: 0, failed: 0 },
     });
     expect(mocks.processRazorpayPartnerWebhookQueue).toHaveBeenCalledWith(
       admin,

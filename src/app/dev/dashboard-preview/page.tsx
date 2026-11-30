@@ -20,6 +20,14 @@ import { InstagramAutomations } from "@/components/dashboard/instagram-automatio
 import { CreatorReviews } from "@/components/reviews/creator-reviews";
 import { CreatorOrders } from "@/components/orders/creator-orders";
 import { ProBilling } from "@/components/billing/pro-billing";
+import { GiftsReceived } from "@/components/cheers/gifts-received";
+import { AnalyticsCards, CreateChoices, ProLockedNotice, UpcomingBookings } from "@/components/events/events-overview";
+import { EventsSubnav } from "@/components/events/events-subnav";
+import { EventForm } from "@/components/events/event-form";
+import { ServiceForm } from "@/components/events/service-form";
+import "@/components/events/events.css";
+import "@/components/orders/orders.css";
+import { parseGiftFilters, parseGiftsView } from "@/lib/cheers/dashboard";
 import { parseProBillingState } from "@/lib/billing/subscription-view";
 import { CreatorOrderDetail } from "@/components/orders/creator-order-detail";
 import { parseOrderDetailRow, parseOrderFilters, parseOrderListRows, type ResendOutcome } from "@/lib/orders/creator-orders";
@@ -224,6 +232,87 @@ export default async function DashboardPreviewPage({
           submittedAt: new Date(Date.UTC(2026, 10, 24 - index * 2)).toISOString(),
           reportStatus: reportStatus as "open" | null,
         }))}
+      />
+    );
+  } else if (page === "events" || page === "events-form") {
+    // ?page=events (&plan=free) | ?page=events-form&type=workshop|live_show|service
+    const sampleBookings = [
+      ["Watercolour basics", "Priya S.", 3, "event"],
+      ["Portfolio review", "Rohan K.", 4, "service"],
+      ["Live sketch show", "Meera", 9, "event"],
+    ].map(([title, customerName, days, bookingType], index) => ({
+      id: `booking-${index}`,
+      reference: `BK-1A2B3C4${index}`,
+      bookingType: bookingType as "event" | "service",
+      title: title as string,
+      format: "online" as const,
+      customerName: customerName as string,
+      customerEmail: "customer@example.com",
+      startsAt: new Date(Date.UTC(2026, 11, 1 + Number(days), 12, 30)).toISOString(),
+      endsAt: new Date(Date.UTC(2026, 11, 1 + Number(days), 14, 0)).toISOString(),
+      timezone: "Asia/Kolkata",
+      status: "confirmed",
+      refundStatus: "none",
+      amountPaise: 49900,
+      meetingStatus: "ready",
+    }));
+    const body = page === "events" ? (
+      <>
+        {query.plan === "free" ? <ProLockedNotice /> : null}
+        <AnalyticsCards analytics={{ totalBookings: 42, successfulBookings: 38, completedBookings: 21, cancelledBookings: 4, upcomingBookings: 17, upcomingEvents: 3, grossRevenuePaise: 2_456_000, refundsDuePaise: 99_800, refundedPaise: 49_900, commissionPaise: 0 }} />
+        <div className="events-overview-grid">
+          <section><div className="events-section-heading"><h2>Next up</h2></div><UpcomingBookings bookings={empty ? [] : sampleBookings} /></section>
+          <section><div className="events-section-heading"><h2>Create</h2></div><CreateChoices disabled={query.plan === "free"} /></section>
+        </div>
+      </>
+    ) : query.type === "service" ? <ServiceForm /> : (
+      <EventForm eventType={query.type === "live_show" ? "live_show" : "workshop"} storefrontId="preview-store" coverImageUrl={null} hasPaidBookings={false} />
+    );
+    content = (
+      <div className="dashboard-page-content events-section">
+        <header className="dashboard-page-heading events-heading">
+          <div>
+            <span className="eyebrow">Pro Creator</span>
+            <h1>Events</h1>
+            <p>Online workshops, live shows and one-to-one sessions, paid straight to your Razorpay account.</p>
+          </div>
+        </header>
+        <EventsSubnav />
+        {body}
+      </div>
+    );
+  } else if (page === "gifts") {
+    // ?plan=free shows the locked state; ?gifts=off hides the section.
+    const giftRows = empty ? [] : [
+      ["Priya S.", false, 20000, "Your workbook got me drawing every day again. Thank you!"],
+      [null, true, 5000, "Keep going ✨"],
+      ["Rohan K.", false, 100000, null],
+      ["Meera", false, 10000, "For the next coffee while you make more presets."],
+    ].map(([sender, anonymous, amount, message], index) => ({
+      id: `gift-${index}`,
+      created_at: new Date(Date.UTC(2026, 10, 28 - index * 2, 6 + index)).toISOString(),
+      paid_at: new Date(Date.UTC(2026, 10, 28 - index * 2, 6 + index)).toISOString(),
+      sender,
+      sender_email: anonymous ? null : "supporter@example.com",
+      is_anonymous: anonymous,
+      amount_paise: amount,
+      currency: "INR",
+      message,
+      status: "paid",
+    }));
+    content = (
+      <GiftsReceived
+        isPro={query.plan !== "free"}
+        enabled={query.gifts !== "off"}
+        paymentsReady
+        storefrontUrl="/aanya"
+        environment="live"
+        filters={parseGiftFilters(query)}
+        view={parseGiftsView({
+          summary: { paid_count: giftRows.length, gross_paise: giftRows.reduce((total, row) => total + Number(row.amount_paise), 0), commission_paise: 0, checkout_count: giftRows.length + 2 },
+          total: giftRows.length,
+          gifts: giftRows,
+        })}
       />
     );
   } else if (page === "billing") {

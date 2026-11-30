@@ -5,6 +5,8 @@ import sharp from "sharp";
 import { PublicStorefront, type StorefrontView } from "@/components/storefront/public-storefront";
 import { ProductDetailView } from "@/components/storefront/product-detail-view";
 import { DEFAULT_STOREFRONT_CUSTOMIZATION, type StorefrontTheme } from "@/lib/storefront/types";
+import { BookingCheckout } from "@/components/events/booking-checkout";
+import { EventPageLayout } from "@/components/events/event-page";
 
 export const metadata = {
   title: "Storefront theme preview | CloverLoop",
@@ -70,7 +72,18 @@ export default async function StorefrontThemePreviewPage({
   const withAvatar = query.avatar !== "none";
   const productList = query.products === "none" ? [] : products;
   // Sample data only: the cart drawer still calls /api/cart/validate, so screenshots mock that route.
-  const commerce = query.cart === "off" ? undefined : { checkoutEnabled: true, supportEmail: "info@cloverloop.in" };
+  const sampleEvents = query.events === "1" ? {
+    events: [
+      { id: "e1000000-0000-4000-8000-000000000001", eventType: "workshop" as const, title: "Watercolour basics: washes and layering", coverImageUrl: "/images/resources/how-to-write-an-ebook.webp", startsAt: "2026-12-12T12:30:00.000Z", durationMinutes: 120, timezone: "Asia/Kolkata", format: "online" as const, venueName: null, ticketPricePaise: 49900, soldOut: false },
+      { id: "e1000000-0000-4000-8000-000000000002", eventType: "live_show" as const, title: "Live sketch show at The Loft", coverImageUrl: null, startsAt: "2026-12-19T13:30:00.000Z", durationMinutes: 90, timezone: "Asia/Kolkata", format: "in_person" as const, venueName: "The Loft, Pune", ticketPricePaise: 79900, soldOut: true },
+    ],
+    services: [
+      { id: "50000000-0000-4000-8000-000000000001", name: "Portfolio review", description: "A focused 45-minute review of your illustration portfolio with written notes afterwards.", durationMinutes: 45, pricePaise: 150000, format: "online" as const },
+    ],
+  } : undefined;
+  const commerce = query.cart === "off"
+    ? undefined
+    : { checkoutEnabled: true, supportEmail: "info@cloverloop.in", cheersEnabled: query.cheer === "1", events: sampleEvents };
 
   const store: StorefrontView = {
     store_name: "Aanya Mehra",
@@ -92,6 +105,45 @@ export default async function StorefrontThemePreviewPage({
       publicEmail: "hello@example.com",
     },
   };
+
+  if (query.view === "event" || query.view === "session") {
+    const isSession = query.view === "session";
+    return (
+      <EventPageLayout
+        storefront={store}
+        kindLabel={isSession ? "One-to-one session" : "Online workshop"}
+        title={isSession ? "Portfolio review" : "Watercolour basics: washes and layering"}
+        coverImageUrl={isSession ? null : "/images/resources/how-to-write-an-ebook.webp"}
+        description={isSession ? "A focused 45-minute review of your illustration portfolio with written notes afterwards." : "Two hours of washes, layering and colour mixing, with live demos and time for questions."}
+        facts={isSession ? [
+          { icon: "time", text: "45 minutes" },
+          { icon: "online", text: "Online. A private meeting link is sent when you book." },
+          { icon: "zone", text: "Times in Asia/Kolkata (IST)" },
+          { icon: "date", text: "Book at least 12 hours ahead, up to 30 days out" },
+        ] : [
+          { icon: "date", text: "Saturday, 12 December 2026" },
+          { icon: "time", text: "6:00 pm – 8:00 pm (120 min)" },
+          { icon: "zone", text: "Asia/Kolkata (IST)" },
+          { icon: "online", text: "Online. The joining link is sent to confirmed attendees." },
+          { icon: "seats", text: "18 of 30 seats left" },
+        ]}
+        aside={
+          <>
+            <span className="storefront-eyebrow">{isSession ? "Book a session" : "Tickets"}</span>
+            <p className="product-detail-price">{isSession ? "₹1,500.00" : "₹499.00"}</p>
+            <BookingCheckout
+              kind={isSession ? "service" : "event"}
+              id={isSession ? "50000000-0000-4000-8000-000000000001" : "e1000000-0000-4000-8000-000000000001"}
+              pricePaise={isSession ? 150000 : 49900}
+              timezone="Asia/Kolkata"
+              available
+              cancellationPolicy="Full refund if you cancel at least 24 hours before."
+            />
+          </>
+        }
+      />
+    );
+  }
 
   if (query.view === "product") {
     const product = productList[0] ?? products[0];

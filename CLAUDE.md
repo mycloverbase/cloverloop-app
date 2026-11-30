@@ -37,6 +37,8 @@ src/
       products/        # Product CRUD
       orders/          # Creator order list, order detail, resend download links
       billing/         # Plan & Pro Creator subscription (Razorpay Subscriptions)
+      gifts/           # Send a Cheer: gifts received (Pro)
+      events/          # Events (Pro): workshops, live shows, one-to-one services, bookings, Google Calendar
       razorpay/        # Connect Razorpay account
       reviews/         # Creator review list and reporting
     storefront-preview/  # Unauthenticated storefront preview
@@ -118,7 +120,7 @@ Dev-only pages (404 outside `next dev`) render real components with sample data 
 
 - `/dev/storefront-themes?theme=minimal|editorial|bold&palette=default|plum|clay|ink|mono&view=product&banner=custom&avatar=none&products=none&reviews=none`
 - `/dev/storefront-themes` also renders the cart (Add to cart, drawer, conflict dialog); add `cart=off` to hide it. The drawer calls `/api/cart/validate`, which won't find the sample products, so mock that route when testing the drawer.
-- `/dev/dashboard-preview?page=overview|storefront|products|orders|billing|reviews|profile|settings|help|instagram&state=empty` (`page=billing&billing=none|pending|active|cancelling|failed|ended&mode=test&reconnect=1` shows billing states) (`page=orders&order=1&resend=sent|limited|…` shows the order detail)
+- `/dev/dashboard-preview?page=overview|storefront|products|orders|billing|reviews|profile|settings|help|instagram&state=empty` (`page=billing&billing=none|pending|active|cancelling|failed|ended&mode=test&reconnect=1` shows billing states; `page=gifts`, `page=events` and `page=events-form&type=workshop|live_show|service` show the Pro features). `/dev/storefront-themes` also takes `cheer=1`, `events=1` and `view=event|session` (`page=orders&order=1&resend=sent|limited|…` shows the order detail)
 
 ## Product reviews
 
@@ -131,6 +133,10 @@ Buyers can check out several products from one creator in one Razorpay payment. 
 ## Pro Creator billing
 
 Pro Creator is a Razorpay subscription on CloverLoop's own Razorpay account (`RAZORPAY_BILLING_*` keys and a Pro plan ID per mode, not the creator OAuth apps). `creator_subscriptions` is synced from Razorpay's API on every webhook, checkout callback and a daily cron; `plan_entitlements` grants Pro through `creator_subscription_grants_pro`. Test-mode subscriptions only grant Pro to accounts with `billing_test_account` in auth app metadata. Setup, access rules and the test checklist: `PRO_CREATOR_BILLING_DEPLOYMENT.md`.
+
+## Send a Cheer and Events (Pro Creator)
+
+Gifts (`creator_cheers`) and bookings (`event_bookings`) are their own records, paid through the creator's Razorpay OAuth connection and confirmed only after the captured payment is verified (server-side confirm endpoint or the partner webhook queue, which falls through product orders → gifts → bookings). Both are gated by `creator_is_pro()` in the database. Ticket capacity uses 15-minute holds under an event row lock; one-to-one double booking is prevented by the `event_bookings_no_overlap` exclusion constraint; slot rules exist in SQL (`service_slot_is_bookable`) and TS (`src/lib/events/slots.ts`) and must stay in sync. Google Calendar tokens are AES-GCM encrypted (`src/lib/google/calendar.ts`). Configuration, Google Cloud setup and the test checklist: `PRO_MONETISATION_DEPLOYMENT.md`.
 
 ## Notes
 

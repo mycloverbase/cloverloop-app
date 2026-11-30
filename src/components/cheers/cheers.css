@@ -1,0 +1,300 @@
+/* Send a Cheer ✨ on public storefronts. Theme colours come from main.storefront-shell. */
+
+main.storefront-shell section.storefront-section.storefront-cheer {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.3fr);
+  gap: 28px;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--store-accent) 55%, var(--sf-line, #e5e9e3));
+  border-radius: calc(var(--sf-radius, 14px) + 4px);
+  padding: clamp(22px, 4vw, 36px);
+  background:
+    radial-gradient(circle at 0% 0%, color-mix(in srgb, var(--store-accent) 38%, transparent), transparent 55%),
+    linear-gradient(160deg, color-mix(in srgb, var(--store-accent) 16%, #fff), #fff 70%);
+}
+
+main.storefront-shell section.storefront-section.storefront-cheer.is-done {
+  display: grid;
+  grid-template-columns: 1fr;
+  justify-items: start;
+  gap: 12px;
+}
+
+/* The contact card has no bottom spacing of its own. */
+main.storefront-shell .storefront-contact + .storefront-cheer {
+  margin-top: clamp(28px, 4vw, 40px);
+}
+
+main.storefront-shell section.storefront-section.storefront-cheer {
+  margin-bottom: clamp(12px, 2vw, 20px);
+}
+
+.storefront-cheer-intro {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+}
+
+.storefront-cheer-badge {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  place-items: center;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 8px 20px -10px rgb(16 24 20 / 35%);
+  color: var(--store-primary, #1b4332);
+  font-size: 1.5rem;
+}
+
+main.storefront-shell .storefront-cheer h2 {
+  margin: 0;
+  color: var(--sf-ink, #141a17);
+  font-size: clamp(1.4rem, 2.6vw, 1.85rem);
+  letter-spacing: -0.02em;
+}
+
+main.storefront-shell .storefront-cheer p {
+  margin: 6px 0 0;
+  color: var(--sf-body, #424c46);
+  font-size: 0.98rem;
+  line-height: 1.55;
+}
+
+.storefront-cheer-form {
+  display: grid;
+  gap: 14px;
+}
+
+.storefront-cheer-amounts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+
+.storefront-cheer-amounts legend {
+  margin-bottom: 8px;
+  color: var(--sf-ink, #141a17);
+  font-size: 0.86rem;
+  font-weight: 650;
+}
+
+.storefront-cheer-amounts label {
+  display: flex;
+  min-height: 46px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--sf-line, #d8dfd6);
+  border-radius: 11px;
+  padding: 6px 10px;
+  background: #fff;
+  color: var(--sf-ink, #141a17);
+  font-size: 0.92rem;
+  font-weight: 700;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.storefront-cheer-amounts label:last-child {
+  font-size: 0.8rem;
+  font-weight: 650;
+}
+
+.storefront-cheer-amounts label.is-selected {
+  border-color: var(--store-primary, #1b4332);
+  background: color-mix(in srgb, var(--store-accent) 24%, #fff);
+  box-shadow: inset 0 0 0 1px var(--store-primary, #1b4332);
+}
+
+.storefront-cheer-amounts input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.storefront-cheer-amounts label:has(input:focus-visible) {
+  outline: 3px solid color-mix(in srgb, var(--store-accent) 70%, #fff);
+  outline-offset: 2px;
+}
+
+.storefront-cheer-details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.storefront-cheer-field {
+  position: relative;
+  display: grid;
+  gap: 6px;
+}
+
+.storefront-cheer-field label {
+  color: var(--sf-ink, #141a17);
+  font-size: 0.84rem;
+  font-weight: 650;
+}
+
+.storefront-cheer-field label em {
+  margin-left: 4px;
+  color: var(--sf-muted, #6b746f);
+  font-style: normal;
+  font-weight: 500;
+}
+
+.storefront-cheer-field input,
+.storefront-cheer-field textarea {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid var(--sf-line, #d8dfd6);
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: #fff;
+  color: var(--sf-ink, #141a17);
+  font: inherit;
+  font-size: 0.92rem;
+}
+
+.storefront-cheer-field textarea {
+  resize: vertical;
+}
+
+.storefront-cheer-field input:focus,
+.storefront-cheer-field textarea:focus {
+  outline: 3px solid color-mix(in srgb, var(--store-accent) 55%, #fff);
+  border-color: var(--store-primary, #1b4332);
+}
+
+.storefront-cheer-field input:disabled {
+  background: #f4f5f2;
+}
+
+.storefront-cheer-field input[aria-invalid="true"] {
+  border-color: #c2410c;
+}
+
+.storefront-cheer-currency {
+  position: relative;
+  display: block;
+}
+
+.storefront-cheer-currency > span {
+  position: absolute;
+  top: 50%;
+  left: 13px;
+  color: var(--sf-muted, #6b746f);
+  font-weight: 650;
+  transform: translateY(-50%);
+}
+
+.storefront-cheer-currency input {
+  padding-left: 28px;
+}
+
+.storefront-cheer-count {
+  justify-self: end;
+  color: var(--sf-muted, #6b746f);
+  font-size: 0.74rem;
+}
+
+.storefront-cheer-anonymous {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  color: var(--sf-body, #424c46);
+  font-size: 0.86rem;
+  line-height: 1.45;
+  cursor: pointer;
+}
+
+.storefront-cheer-anonymous input {
+  width: 17px;
+  height: 17px;
+  flex: none;
+  margin-top: 1px;
+  accent-color: var(--store-primary, #1b4332);
+}
+
+main.storefront-shell .storefront-cheer .storefront-cheer-error {
+  margin: 0;
+  border-radius: 9px;
+  padding: 9px 12px;
+  background: #fff1e6;
+  color: #9a3412;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.storefront-cheer-submit,
+.storefront-cheer-secondary {
+  display: inline-flex;
+  min-height: 50px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 0;
+  border-radius: 12px;
+  padding: 0 22px;
+  font: inherit;
+  font-size: 0.98rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.storefront-cheer-submit {
+  background: var(--store-primary, #1b4332);
+  color: #fff;
+  box-shadow: 0 8px 18px -10px color-mix(in srgb, var(--store-primary, #1b4332) 70%, transparent);
+}
+
+.storefront-cheer-submit:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--store-primary, #1b4332) 88%, #fff);
+}
+
+.storefront-cheer-submit:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.storefront-cheer-secondary {
+  min-height: 44px;
+  border: 1px solid var(--sf-line, #d8dfd6);
+  background: #fff;
+  color: var(--sf-ink, #141a17);
+}
+
+main.storefront-shell .storefront-cheer .storefront-cheer-fineprint {
+  margin: 0;
+  color: var(--sf-muted, #6b746f);
+  font-size: 0.78rem;
+}
+
+main.storefront-theme-editorial section.storefront-section.storefront-cheer {
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--store-accent) 12%, #fff);
+}
+
+main.storefront-theme-bold section.storefront-section.storefront-cheer {
+  border: 0;
+  background: linear-gradient(150deg, color-mix(in srgb, var(--store-accent) 45%, #fff), #fff 75%);
+}
+
+@media (max-width: 760px) {
+  main.storefront-shell section.storefront-section.storefront-cheer {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+
+  .storefront-cheer-amounts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .storefront-cheer-details {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

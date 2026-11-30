@@ -6,6 +6,8 @@ import { SocialPlatformIcon } from "@/components/storefront/social-platform-icon
 import { ProductCatalog } from "@/components/storefront/product-catalog";
 import { StorefrontBio } from "@/components/storefront/storefront-bio";
 import { StorefrontCart } from "@/components/cart/storefront-cart";
+import { SendCheer } from "@/components/cheers/send-cheer";
+import { StorefrontEvents, type StorefrontEventCard, type StorefrontServiceCard } from "@/components/events/storefront-events";
 import {
   DEFAULT_STOREFRONT_BANNER_URL,
   type StorefrontCustomization,
@@ -33,6 +35,10 @@ export type StorefrontCommerce = {
   /** Checkout is configured and the creator's Razorpay account is connected. */
   checkoutEnabled: boolean;
   supportEmail: string | null;
+  /** Pro Creator with Send a Cheer switched on and payments available. */
+  cheersEnabled?: boolean;
+  /** Upcoming events and one-to-one services (Pro Creators). */
+  events?: { events: StorefrontEventCard[]; services: StorefrontServiceCard[] };
 };
 
 type StorefrontHeaderView = Pick<
@@ -223,6 +229,12 @@ export function PublicStorefront({ store, commerce }: { store: StorefrontView; c
             const Section = sectionComponents[section];
             return Section ? <Section key={section} store={store} commerce={commerce} /> : null;
           })}
+          {commerce?.events ? (
+            <StorefrontEvents username={store.username} events={commerce.events.events} services={commerce.events.services} />
+          ) : null}
+          {commerce?.cheersEnabled ? (
+            <SendCheer storefront={{ username: store.username, name: store.store_name }} />
+          ) : null}
         </div>
 
         <StorefrontFooter />

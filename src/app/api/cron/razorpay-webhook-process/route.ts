@@ -4,6 +4,7 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isRazorpayPartnerWebhookFulfillmentEnabled } from "@/lib/razorpay/checkout";
 import { processRazorpayPartnerWebhookQueue } from "@/lib/razorpay/webhook-fulfillment";
 import { processRazorpayPurchaseEmailQueue } from "@/lib/razorpay/purchase-email";
+import { processCheerConfirmationEmails } from "@/lib/cheers/server";
 import { processRazorpayCommissionAuthorisationEmailQueue } from "@/lib/razorpay/commission-authorisation-email";
 
 export const runtime = "nodejs";
@@ -47,5 +48,6 @@ export async function GET(request: Request) {
   const purchaseEmails = await processRazorpayPurchaseEmailQueue(admin, null, 5);
   const commissionAuthorisationEmails =
     await processRazorpayCommissionAuthorisationEmailQueue(admin, 5);
-  return jsonResponse({ webhooks: results, purchaseEmails, commissionAuthorisationEmails });
+  const cheerEmails = await processCheerConfirmationEmails(admin, null, 10);
+  return jsonResponse({ webhooks: results, purchaseEmails, commissionAuthorisationEmails, cheerEmails });
 }

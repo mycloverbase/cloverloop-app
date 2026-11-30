@@ -17,6 +17,8 @@ import { legalPolicyPages } from "@/lib/legal-policies";
 import { createSupabasePublicClient } from "@/lib/supabase/public";
 import { getPublishedStorefront } from "@/lib/storefront/server";
 import { getStorefrontCheckoutAvailability, getSupportEmail } from "@/lib/cart/server";
+import { getStorefrontCheersEnabled } from "@/lib/cheers/server";
+import { getStorefrontEventListings } from "@/lib/events/public";
 
 const slugs = [
   ...featurePages.map((item) => item.slug),
@@ -313,13 +315,22 @@ export default async function ContentPage({ params }: { params: Promise<{ slug: 
     if (!supabase) notFound();
     const storefront = await getPublishedStorefront(supabase, slug);
     if (!storefront) notFound();
-    const checkout = storefront.products.some((product) => !product.isFree)
+    const [cheersOn, eventListings] = await Promise.all([
+      getStorefrontCheersEnabled(storefront.username),
+      getStorefrontEventListings(storefront.username),
+    ]);
+    const checkout = cheersOn || storefront.products.some((product) => !product.isFree)
       ? await getStorefrontCheckoutAvailability(storefront.username)
       : { enabled: false };
     return (
       <PublicStorefront
         store={storefront}
-        commerce={{ checkoutEnabled: checkout.enabled, supportEmail: getSupportEmail() }}
+        commerce={{
+          checkoutEnabled: checkout.enabled,
+          supportEmail: getSupportEmail(),
+          cheersEnabled: cheersOn && checkout.enabled,
+          events: eventListings.events.length || eventListings.services.length ? eventListings : undefined,
+        }}
       />
     );
   }

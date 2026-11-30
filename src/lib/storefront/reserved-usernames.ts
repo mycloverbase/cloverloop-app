@@ -37,6 +37,7 @@ const reservedStorefrontUsernames = new Set([
   "refunds",
   "resources",
   "review",
+  "bookings",
   "reviews",
   "robots",
   "sell-digital-downloads",

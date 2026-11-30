@@ -85,7 +85,7 @@ account is connected for the active mode.
    ```
    `missing_numbers` must be 0, and the item count must equal the number of orders.
 3. Deploy the app (push to `main`; Vercel builds it).
-4. Run the test checklist below in **Test mode** (`RAZORPAY_OAUTH_MODE=test`) before relying on it in Live mode.
+4. Rw inun the test checklist belo **Test mode** (`RAZORPAY_OAUTH_MODE=test`) before relying on it in Live mode.
 
 ### If the migration fails on the remote database
 

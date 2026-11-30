@@ -1,4 +1,6 @@
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { processCheerWebhookPayment } from "@/lib/cheers/server";
+import { processBookingWebhookPayment } from "@/lib/events/server";
 import {
   getFreeProductDeliveryConfig,
   getRazorpayCheckoutConnection,
@@ -190,7 +192,13 @@ async function processClaim(
       });
       return "failed";
     }
-    if (!orderData) return "ignored";
+    if (!orderData) {
+      // Not a product order: the payment may belong to a gift (Send a Cheer) or an event booking.
+      const cheerResult = await processCheerWebhookPayment(admin, connection, claim);
+      if (cheerResult !== "not_found") return cheerResult;
+      const bookingResult = await processBookingWebhookPayment(admin, connection, claim);
+      return bookingResult === "not_found" ? "ignored" : bookingResult;
+    }
 
     const order = orderData as InternalOrder;
     if (
