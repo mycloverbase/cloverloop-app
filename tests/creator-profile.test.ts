@@ -5,7 +5,10 @@ const userId = "b1917dfd-b485-487c-b441-e4cfa3679217";
 
 function createClient(
   profileRows: Array<{ user_id: string } | null>,
-  upsertErrors: Array<{ code: string } | null>,
+  upsertResults: Array<{
+    data: { user_id: string } | null;
+    error: { code: string } | null;
+  }>,
 ) {
   const maybeSingle = vi.fn();
   for (const data of profileRows) {
@@ -17,8 +20,12 @@ function createClient(
     maybeSingle,
   };
   const upsert = vi.fn();
-  for (const error of upsertErrors) {
-    upsert.mockResolvedValueOnce({ error });
+  for (const result of upsertResults) {
+    const writeQuery = {
+      select: vi.fn(() => writeQuery),
+      maybeSingle: vi.fn().mockResolvedValue(result),
+    };
+    upsert.mockReturnValueOnce(writeQuery);
   }
   const client = {
     from: vi.fn(() => ({ ...query, upsert })),
@@ -37,8 +44,26 @@ const user = {
 } as Parameters<typeof ensureCreatorProfile>[1];
 
 describe("ensureCreatorProfile", () => {
+  it("returns the profile from the upsert response without a separate read", async () => {
+    const { client, upsert } = createClient(
+      [null],
+      [{ data: { user_id: userId }, error: null }],
+    );
+
+    const profile = await ensureCreatorProfile(client, user);
+
+    expect(profile.user_id).toBe(userId);
+    expect(upsert).toHaveBeenCalledWith(
+      expect.objectContaining({ user_id: userId, username: "new-creator" }),
+      { onConflict: "user_id", ignoreDuplicates: true },
+    );
+  });
+
   it("uses an idempotent upsert when another dashboard request creates the profile first", async () => {
-    const { client, upsert } = createClient([null, { user_id: userId }], [null]);
+    const { client, upsert } = createClient(
+      [null, { user_id: userId }],
+      [{ data: null, error: null }],
+    );
 
     const profile = await ensureCreatorProfile(client, user);
 
@@ -51,8 +76,11 @@ describe("ensureCreatorProfile", () => {
 
   it("retries without the requested username when another creator owns it", async () => {
     const { client, upsert } = createClient(
-      [null, { user_id: userId }],
-      [{ code: "23505" }, null],
+      [null],
+      [
+        { data: null, error: { code: "23505" } },
+        { data: { user_id: userId }, error: null },
+      ],
     );
 
     const profile = await ensureCreatorProfile(client, user);
@@ -68,7 +96,7 @@ describe("ensureCreatorProfile", () => {
   it("waits for a newly created profile that becomes visible after a delay", async () => {
     const { client } = createClient(
       [null, null, null, null, null, null, null, { user_id: userId }],
-      [null],
+      [{ data: null, error: null }],
     );
 
     const profile = await ensureCreatorProfile(client, user);

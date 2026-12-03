@@ -117,23 +117,34 @@ export async function ensureCreatorProfile(
       : {}),
   };
 
-  const { error: insertError } = await client.from("creator_profiles").upsert(seed, {
-    onConflict: "user_id",
-    ignoreDuplicates: true,
-  });
+  let { data: created, error: insertError } = await client
+    .from("creator_profiles")
+    .upsert(seed, {
+      onConflict: "user_id",
+      ignoreDuplicates: true,
+    })
+    .select("*")
+    .maybeSingle();
   if (insertError && insertError.code === "23505" && username) {
-    const { error: retryError } = await client.from("creator_profiles").upsert(
-      { ...seed, username: null },
-      { onConflict: "user_id", ignoreDuplicates: true },
-    );
-    if (retryError) {
-      console.error("Could not create creator profile.", retryError);
+    const retry = await client
+      .from("creator_profiles")
+      .upsert(
+        { ...seed, username: null },
+        { onConflict: "user_id", ignoreDuplicates: true },
+      )
+      .select("*")
+      .maybeSingle();
+    created = retry.data;
+    insertError = retry.error;
+    if (insertError) {
+      console.error("Could not create creator profile.", insertError);
       throw new Error("Your creator profile could not be created. Please try again.");
     }
   } else if (insertError) {
     console.error("Could not create creator profile.", insertError);
     throw new Error("Your creator profile could not be created. Please try again.");
   }
+  if (created) return parseProfile(created);
 
   const visibilityAttempts = 13;
   const visibilityRetryDelayMs = 250;
