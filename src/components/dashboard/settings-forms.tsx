@@ -8,11 +8,57 @@ import {
   deleteCreatorAccountAction,
   saveNotificationPreferencesAction,
 } from "@/app/dashboard/actions";
+import { createAuthCallbackUrl } from "@/lib/auth-callback-url";
 import { useDashboardUnsavedChanges } from "@/components/dashboard/dashboard-shell";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import type { CreatorProfile } from "@/lib/account/types";
 
 export function AccountBasicsForm({ email }: { email: string }) {
+  const [newEmail, setNewEmail] = useState("");
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  const [isPending, startTransition] = useTransition();
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setMessage("");
+    setError("");
+
+    const requestedEmail = newEmail.trim();
+    if (requestedEmail.toLowerCase() === email.trim().toLowerCase()) {
+      setError("Enter an email address different from your current one.");
+      return;
+    }
+
+    startTransition(async () => {
+      try {
+        const supabase = createSupabaseBrowserClient();
+        const { data: { user }, error: sessionError } = await supabase.auth.getUser();
+        if (sessionError) throw sessionError;
+        if (!user?.email || user.email.toLowerCase() !== email.trim().toLowerCase()) {
+          throw new Error("Please sign in again before changing your email address.");
+        }
+
+        const { error: updateError } = await supabase.auth.updateUser(
+          { email: requestedEmail },
+          {
+            emailRedirectTo: createAuthCallbackUrl(
+              window.location.origin,
+              "/dashboard/settings",
+            ),
+          },
+        );
+        if (updateError) throw updateError;
+        setMessage("Confirmation instructions were sent. Your registered email will change after you confirm.");
+      } catch (authError) {
+        console.error("Could not request an account email change.", authError);
+        setError(authError instanceof Error
+          ? authError.message
+          : "The email address could not be changed. Please try again.");
+      }
+    });
+  }
+
   return (
     <section className="dashboard-card dashboard-form-card">
       <div className="dashboard-section-heading">
@@ -25,8 +71,30 @@ export function AccountBasicsForm({ email }: { email: string }) {
       <label className="dashboard-field">
         <span>Registered email</span>
         <input type="email" value={email} readOnly aria-describedby="account-email-note" />
-        <small id="account-email-note">Email address changes are managed through account support.</small>
+        <small id="account-email-note">Your registered email updates after you confirm the change.</small>
       </label>
+      <form className="dashboard-email-change-form" onSubmit={submit}>
+        <label className="dashboard-field">
+          <span>New email address</span>
+          <input
+            type="email"
+            autoComplete="email"
+            maxLength={254}
+            required
+            value={newEmail}
+            onChange={(event) => setNewEmail(event.target.value)}
+          />
+        </label>
+        {error && <p className="dashboard-message dashboard-message-error" role="alert">{error}</p>}
+        {message && <p className="dashboard-message dashboard-message-success" role="status">{message}</p>}
+        <div className="dashboard-form-actions">
+          <span>We&apos;ll send confirmation instructions before the change takes effect.</span>
+          <button type="submit" className="button" disabled={isPending}>
+            {isPending ? <LoaderCircle className="spin" size={17} /> : null}
+            Change email
+          </button>
+        </div>
+      </form>
       <p className="dashboard-inline-note">
         Your name, username, About and social links are managed in <Link href="/dashboard/profile">My Profile</Link> or
         {" "}<Link href="/dashboard/storefront">Storefront</Link>.
