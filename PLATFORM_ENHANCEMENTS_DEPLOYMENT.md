@@ -10,10 +10,12 @@ This release covers six areas:
 - admin management pages, removing Reviews from the creator dashboard, and separate transactional and marketing email
 
 Database changes are in `supabase/migrations/20261202090000_platform_enhancements.sql`.
+Signup recovery also uses `supabase/migrations/20261203123000_creator_onboarding_initialize_returns_progress.sql`.
+The admin user list's Founding Creator plan and fee display uses `supabase/migrations/20261203130000_admin_users_founder_plan.sql`.
 
 ## Deployment order
 
-1. **Apply the migration before deploying the app.** The new admin pages, the Auto DM page, unsubscribe and the consent changes call functions that it creates.
+1. **Apply the migrations before deploying the app.** Apply `20261202090000_platform_enhancements.sql`, `20261203123000_creator_onboarding_initialize_returns_progress.sql` and `20261203130000_admin_users_founder_plan.sql`. The new admin pages, the Auto DM page, unsubscribe, consent changes, signup onboarding and admin user plan filters call functions that they create.
    - Already-deployed code keeps working on the new schema.
    - `save_my_marketing_consent` still accepts the old single-argument call.
 2. **Check that no storefront uses the username `unsubscribe`.** The migration reserves it for the new `/unsubscribe` page.
@@ -151,6 +153,7 @@ Every action writes `admin_audit_log` (admin, target user, action, target ID, me
 
 **Authentication**
 - [ ] Log in and sign up with Google and with email.
+- [ ] Delete a test account from Account settings, then sign up again with the same email; the new account starts onboarding at step 1.
 - [ ] "Continue with Email" opens and closes the form.
 - [ ] Field errors appear next to the fields.
 - [ ] The newsletter box starts unticked.

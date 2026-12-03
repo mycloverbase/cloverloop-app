@@ -37,7 +37,7 @@ export default async function AdminUsersPage({
   const firstShown = list.total ? (filters.page - 1) * ADMIN_PAGE_SIZE + 1 : 0;
   const lastShown = Math.min(filters.page * ADMIN_PAGE_SIZE, list.total);
   const filtered = Boolean(filters.search || filters.plan || filters.storefront || filters.from || filters.to || filters.period || filters.sort !== "newest");
-  const plans = Array.from(new Set(["free", "creator", "pro_creator", ...list.plans, ...(filters.plan ? [filters.plan] : [])]));
+  const plans = Array.from(new Set(["free", "creator", "founding_creator", "pro_creator", ...list.plans, ...(filters.plan ? [filters.plan] : [])]));
 
   return (
     <div className="dashboard-page-content admin-management">
@@ -111,13 +111,13 @@ export default async function AdminUsersPage({
             <span>{firstShown.toLocaleString("en-IN")}–{lastShown.toLocaleString("en-IN")} of {list.total.toLocaleString("en-IN")}</span>
           </div>
           <div className="admin-table-scroll">
-            <table className="order-table">
+            <table className="order-table admin-users-table">
               <thead>
                 <tr>
                   <th scope="col">User</th>
                   <th scope="col">Username</th>
                   <th scope="col">Signed up</th>
-                  <th scope="col">Plan</th>
+                  <th scope="col">Plan / fee</th>
                   <th scope="col">Storefront</th>
                   <th scope="col" className="is-numeric">Products</th>
                   <th scope="col">Account</th>
@@ -133,7 +133,17 @@ export default async function AdminUsersPage({
                     </td>
                     <td data-label="Username">{user.username ? `@${user.username}` : "—"}</td>
                     <td data-label="Signed up"><time dateTime={user.createdAt}>{adminDate(user.createdAt, true)}</time></td>
-                    <td data-label="Plan">{planLabel(user.planKey)}</td>
+                    <td data-label="Plan / fee">
+                      <div className="admin-user-plan">
+                        <AdminStatusBadge tone={user.planKey === "founding_creator" ? "good" : "neutral"}>
+                          {planLabel(user.planKey)}
+                        </AdminStatusBadge>
+                        <span className="admin-user-plan-fee">{user.platformFeePercentage}% platform fee</span>
+                        {user.founderStatus === "expired" ? (
+                          <span className="admin-user-plan-note">Founding Creator benefit expired</span>
+                        ) : null}
+                      </div>
+                    </td>
                     <td data-label="Storefront">
                       <AdminStatusBadge tone={storefrontTone(user.storefrontStatus)}>
                         {STOREFRONT_STATUS_LABELS[user.storefrontStatus] ?? user.storefrontStatus}
@@ -147,7 +157,7 @@ export default async function AdminUsersPage({
                         </AdminStatusBadge>
                       )}
                     </td>
-                    <td className="admin-row-actions"><Link href={`/dashboard/admin/users/${user.id}`}>Manage</Link></td>
+                    <td data-label="Manage" className="admin-row-actions"><Link href={`/dashboard/admin/users/${user.id}`}>Manage</Link></td>
                   </tr>
                 ))}
               </tbody>

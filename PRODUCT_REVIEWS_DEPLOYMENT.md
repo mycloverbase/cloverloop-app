@@ -1,18 +1,18 @@
 # Product reviews and review invitations: deployment guide
 
-Verified-buyer reviews for CloverLoop products. Every successful paid order gets one review
-invitation email 5 days after payment. Buyers review through a private, single-use link without
-signing in. Reviews appear on public product pages and in the creator dashboard. Moderation is
-admin-only.
+Verified-buyer reviews for CloverLoop products. Every successful paid order gets a review
+invitation email 3 days after payment and one reminder on day 5 if the buyer has not submitted a
+review. Buyers review through a private, single-use link without signing in. Reviews appear on
+public product pages and in the creator dashboard. Moderation is admin-only.
 
 ## How it works
 
 | Step | Where |
 |---|---|
-| Order becomes `paid` → invitation scheduled for `paid_at + 5 days` | Trigger `enqueue_product_review_invitation` on `razorpay_checkout_orders` |
+| Order becomes `paid` → invitation scheduled for `paid_at + 3 days`; reminder for `paid_at + 5 days` | Trigger `enqueue_product_review_invitation` on `razorpay_checkout_orders` |
 | Historical paid orders → invitations backfilled from their original `paid_at` | One-time `insert … select` in the migration |
-| Daily cron claims due invitations, attaches a token hash, sends via Resend | `GET /api/cron/review-invitations` → `processReviewInvitationQueue` |
-| Resend delivery events (delivered, bounced, failed, complained) | `POST /api/webhooks/resend` → `record_resend_review_invitation_event` |
+| Daily cron claims due invitations and unsubmitted-review reminders, attaches/reuses the private token and sends via Resend | `GET /api/cron/review-invitations` → `processReviewInvitationQueue` and `processReviewReminderQueue` |
+| Resend delivery events (delivered, bounced, failed, complained) for both emails | `POST /api/webhooks/resend` → `record_resend_review_invitation_event` |
 | Buyer opens `https://cloverloop.in/review#token=…` | `/review` page → `POST /api/reviews/invitation` |
 | Buyer submits a rating (1–5), an optional review (≤ 2,000 characters) and a display name (≤ 60) | `POST /api/reviews/submit` → `submit_product_review` |
 | Public product page shows the average, count, distribution and reviews | Views `product_review_summaries` and `published_product_reviews` |
@@ -28,6 +28,8 @@ admin-only.
 - **One review per buyer per product:** buyers are identified by the SHA-256 hash of their lower-cased email.
   - If the buyer has already reviewed the product from an earlier purchase, later invitations are skipped (`already_reviewed`).
   - Those later links show "already reviewed".
+- **Reminder:** one reminder is scheduled for five days after payment. It is sent only if no review exists for that buyer and product, and only after the initial invitation was accepted by Resend. The reminder reuses the initial private link.
+- **Existing purchases:** the timing change applies to purchases paid after the reminder migration is deployed. Existing invitation rows and their schedules are unchanged; the historical backfill ran with the original review migration.
 - **Tokens:**
   - Each token is an HMAC of the invitation ID and delivery generation using `REVIEW_TOKEN_SECRET`.
   - Only the SHA-256 hash is stored.
@@ -40,6 +42,7 @@ admin-only.
 ### Delivery, retries and idempotency
 
 - Each run claims up to `REVIEW_INVITATION_BATCH_SIZE` invitations (default 25, max 100). Claims use `FOR UPDATE SKIP LOCKED` with a 5-minute lease.
+- The same run claims up to 25 reminders. Reminder sends have their own lease, retries and idempotency key.
 - Sends are sequential, about 600 ms apart, which stays under Resend's default rate of 2 requests per second.
 - The token hash is stored **before** the email is sent, so a link in a delivered email always resolves.
 - Resend requests use the `Idempotency-Key` header `review-invitation-<id>-<generation>`. A retried attempt within the same generation can't create a second email.
@@ -67,7 +70,7 @@ Set these in every Vercel environment where reviews should work.
 
 ## Deployment steps
 
-1. **Apply the migration** `supabase/migrations/20261128120000_product_reviews.sql`:
+1. **Apply the migrations in order**, including `supabase/migrations/20261203125000_product_review_invitation_reminders.sql` after `supabase/migrations/20261129120000_cart_checkout_orders.sql`:
    ```bash
    supabase link --project-ref <project-ref>   # once per machine
    supabase db push                            # applies pending migrations
@@ -91,7 +94,7 @@ Set these in every Vercel environment where reviews should work.
 
 ```bash
 curl -H "Authorization: Bearer $CRON_SECRET" https://<deployment>/api/cron/review-invitations
-# → {"environment":"test","reviewInvitations":{"claimed":3,"accepted":3,"failed":0}}
+# → {"environment":"test","reviewInvitations":{"claimed":3,"accepted":3,"failed":0},"reviewReminders":{"claimed":1,"accepted":1,"failed":0}}
 ```
 
 ### Useful SQL (Supabase SQL editor, service role)
@@ -125,16 +128,18 @@ Automated coverage is in `tests/product-reviews.test.ts`, which runs with `npm t
 
 Database behaviour needs a real Supabase project, so verify it in the test environment:
 
-1. Complete a test-mode purchase. A row appears in `product_review_invitations` with `eligible_at = paid_at + 5 days`.
+1. Complete a test-mode purchase after applying the reminder migration. The invitation row has `eligible_at = paid_at + 3 days` and `reminder_eligible_at = paid_at + 5 days`.
 2. Move `next_attempt_at` to `now()` and trigger the cron. The status goes `accepted`, then `delivered` once the Resend webhook arrives.
-3. Open the emailed link on desktop and on mobile. Submit a rating with and without text. The review appears on the product page with **Verified Purchase**, and the average and count update.
-4. Reuse the same link. It shows "already submitted"; the database raises `RVUSE` and returns HTTP 409.
-5. Buy the same product again with the same email and make the invitation due. It's skipped with `already_reviewed`.
-6. Fully refund a different test order before its invitation is due. It's skipped with `refunded`, and its link (if already sent) shows "can't be reviewed".
-7. Leave an order unpaid or failed. No invitation is created.
-8. Report a review from `/dashboard/reviews`. It appears in `/dashboard/admin/reviews`; hide it there and it disappears from the product page.
-9. Confirm a signed-in creator can't insert or update `product_reviews`. Only select is granted, and writes go through definer functions.
-10. Confirm the anon role can read the review views but not `product_review_invitations` or `product_reviews`.
+3. Before day 5, submit a review. Set `reminder_next_attempt_at = now()` and trigger the cron; the reminder is skipped with `already_reviewed`.
+4. For a different test purchase with no review, set `reminder_next_attempt_at = now()` after the initial invite is delivered. Trigger the cron and confirm the reminder arrives with the same review link.
+5. Open the emailed link on desktop and on mobile. Submit a rating with and without text. The review appears on the product page with **Verified Purchase**, and the average and count update.
+6. Reuse the same link. It shows "already submitted"; the database raises `RVUSE` and returns HTTP 409.
+7. Buy the same product again with the same email and make the invitation due. It's skipped with `already_reviewed`.
+8. Fully refund a different test order before its invitation is due. It's skipped with `refunded`, and its link (if already sent) shows "can't be reviewed".
+9. Leave an order unpaid or failed. No invitation is created.
+10. Report a review from `/dashboard/reviews`. It appears in `/dashboard/admin/reviews`; hide it there and it disappears from the product page.
+11. Confirm a signed-in creator can't insert or update `product_reviews`. Only select is granted, and writes go through definer functions.
+12. Confirm the anon role can read the review views but not `product_review_invitations` or `product_reviews`.
 
 ## Files
 

@@ -212,6 +212,10 @@
   color: var(--store-primary, #1b4332);
 }
 
+.storefront-bundle-banner:not(.is-compact) {
+  text-align: center;
+}
+
 .storefront-bundle-banner-heading {
   display: flex;
   align-items: center;
@@ -219,6 +223,10 @@
   margin: 0;
   font-size: 0.98rem;
   font-weight: 750;
+}
+
+.storefront-bundle-banner:not(.is-compact) .storefront-bundle-banner-heading {
+  justify-content: center;
 }
 
 .storefront-bundle-banner-chips {
@@ -230,6 +238,10 @@
   list-style: none;
 }
 
+.storefront-bundle-banner:not(.is-compact) .storefront-bundle-banner-chips {
+  justify-content: center;
+}
+
 .storefront-bundle-banner-chips li {
   border-radius: 999px;
   padding: 4px 11px;
@@ -237,13 +249,6 @@
   color: #fff;
   font-size: 0.8rem;
   font-weight: 700;
-}
-
-.storefront-bundle-banner-note {
-  margin: 0;
-  color: color-mix(in srgb, var(--store-primary, #1b4332) 75%, #000);
-  font-size: 0.78rem;
-  opacity: 0.85;
 }
 
 .storefront-bundle-banner.is-compact {

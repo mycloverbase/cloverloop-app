@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Search } from "lucide-react";
 import { AdminBackLink, AdminPagination, AdminStatusBadge } from "@/components/admin/admin-list-ui";
 import { requireAdminContext } from "@/lib/admin/server";
+import { formatRupeesCeilingFromPaise } from "@/lib/money";
 import {
   ADMIN_PAGE_SIZE,
   adminDate,
@@ -115,17 +116,17 @@ export default async function AdminOrdersPage({
       <section className="admin-summary" aria-label="Totals for these filters">
         <article className="dashboard-card">
           <span className="dashboard-card-label">Gross sales</span>
-          <strong>{adminMoney(book.summary.grossSalesPaise)}</strong>
+          <strong>{formatRupeesCeilingFromPaise(book.summary.grossSalesPaise)}</strong>
           <small>Paid and captured orders only, each counted once.</small>
         </article>
         <article className="dashboard-card">
           <span className="dashboard-card-label">Platform revenue</span>
-          <strong>{adminMoney(book.summary.platformCommissionPaise)}</strong>
+          <strong>{formatRupeesCeilingFromPaise(book.summary.platformCommissionPaise)}</strong>
           <small>CloverLoop commission at each order&apos;s snapshot rate.</small>
         </article>
         <article className="dashboard-card">
           <span className="dashboard-card-label">Creator earnings</span>
-          <strong>{adminMoney(netPaise)}</strong>
+          <strong>{formatRupeesCeilingFromPaise(netPaise)}</strong>
           <small>Gross sales minus platform commission, before Razorpay fees.</small>
         </article>
         <article className="dashboard-card">

@@ -5,6 +5,7 @@ import { getRazorpayOAuthMode } from "@/lib/razorpay/oauth";
 import {
   isReviewInvitationDeliveryEnabled,
   processReviewInvitationQueue,
+  processReviewReminderQueue,
 } from "@/lib/reviews/invitation-email";
 
 export const runtime = "nodejs";
@@ -45,6 +46,7 @@ export async function GET(request: Request) {
     return jsonResponse({ error: "Review invitation processing is unavailable." }, 503);
   }
 
+  const reviewReminders = await processReviewReminderQueue(admin, environment);
   const reviewInvitations = await processReviewInvitationQueue(admin, environment);
-  return jsonResponse({ environment, reviewInvitations });
+  return jsonResponse({ environment, reviewInvitations, reviewReminders });
 }

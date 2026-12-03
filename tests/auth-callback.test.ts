@@ -100,6 +100,19 @@ describe("email authentication callback", () => {
     );
   });
 
+  it("routes a verified signup to onboarding when the callback has no next parameter", async () => {
+    const request = new NextRequest(
+      "https://cloverloop.test/auth/callback?code=auth-code",
+      { headers: { cookie: "cloverloop-creator-agreement-proof=valid-proof" } },
+    );
+
+    const response = await GET(request);
+
+    expect(response.headers.get("location")).toBe(
+      "https://cloverloop.test/onboarding?flow=signup",
+    );
+  });
+
   it("does not save marketing consent when agreement acceptance is missing", async () => {
     mocks.creatorAgreementIsAccepted.mockResolvedValue(false);
     const request = new NextRequest(

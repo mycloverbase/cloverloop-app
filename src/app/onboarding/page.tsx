@@ -1,23 +1,14 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
 import { CreatorOnboardingWizard } from "@/components/onboarding/creator-onboarding-wizard";
 import { getAvatarSignedUrl, getCreatorName, requireCreatorContext } from "@/lib/account/server";
 import { getMyPlanEntitlements } from "@/lib/account/entitlements";
+import { getOrInitializeCreatorOnboardingProgress } from "@/lib/account/onboarding-progress";
 import { getCreatorStorefront, getStorefrontSubcategoryOptions } from "@/lib/storefront/server";
 
 export const metadata: Metadata = {
   title: "Set up your storefront | CloverLoop",
   description: "Follow a guided setup to publish your CloverLoop creator storefront.",
   robots: { index: false, follow: false },
-};
-
-type OnboardingProgressRow = {
-  current_step: number;
-  completed_steps: number[];
-  skipped_steps: number[];
-  version: number;
-  started_at: string | null;
-  completed_at: string | null;
 };
 
 async function getListingCount(
@@ -46,35 +37,7 @@ export default async function CreatorOnboardingPage({
   const referral = Array.isArray(params.referral) ? params.referral[0] : params.referral;
   const { supabase, user, profile } = await requireCreatorContext();
 
-  let progressResponse = await supabase
-    .from("creator_onboarding_progress")
-    .select("current_step,completed_steps,skipped_steps,version,started_at,completed_at")
-    .eq("user_id", user.id)
-    .maybeSingle();
-  if (progressResponse.error) {
-    console.error("Could not load creator onboarding progress.", progressResponse.error);
-    throw new Error("Your onboarding progress could not be loaded. Please try again.");
-  }
-
-  if (!progressResponse.data) {
-    const { error } = await supabase.rpc("initialize_my_creator_onboarding");
-    if (error) {
-      console.error("Could not initialize creator onboarding progress.", error);
-      throw new Error("Your storefront setup could not be started. Please try again.");
-    }
-    progressResponse = await supabase
-      .from("creator_onboarding_progress")
-      .select("current_step,completed_steps,skipped_steps,version,started_at,completed_at")
-      .eq("user_id", user.id)
-      .maybeSingle();
-    if (progressResponse.error) {
-      console.error("Could not reload creator onboarding progress.", progressResponse.error);
-      throw new Error("Your onboarding progress could not be loaded. Please try again.");
-    }
-  }
-
-  if (!progressResponse.data) redirect("/dashboard");
-  const row = progressResponse.data as OnboardingProgressRow;
+  const row = await getOrInitializeCreatorOnboardingProgress(supabase, user.id);
   if (
     !Number.isInteger(row.current_step) ||
     row.current_step < 1 ||

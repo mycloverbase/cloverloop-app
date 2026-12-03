@@ -19,7 +19,9 @@ import { GET as reviewCron } from "@/app/api/cron/review-invitations/route";
 import {
   getReviewInvitationEmail,
   getReviewLink,
+  getReviewReminderEmail,
   processReviewInvitationQueue,
+  processReviewReminderQueue,
 } from "@/lib/reviews/invitation-email";
 import { createReviewToken, hashReviewToken, isReviewTokenFormat } from "@/lib/reviews/tokens";
 import { defaultReviewerName, validateReviewInput } from "@/lib/reviews/validation";
@@ -127,6 +129,15 @@ describe("review invitation email", () => {
     expect(link.search).toBe("");
     expect(link.hash).toBe("#token=token_value");
   });
+
+  it("uses a separate reminder message while retaining the same private review link", () => {
+    const email = getReviewReminderEmail(job, "https://cloverloop.in/review#token=abc");
+    expect(email.subject).toBe("A quick reminder: review Sketch Daily <Workbook>");
+    expect(email.html).toContain("If you haven&apos;t already");
+    expect(email.html).toContain("Sketch Daily &lt;Workbook&gt;");
+    expect(email.html).toContain("https://cloverloop.in/review#token=abc");
+    expect(email.text).toContain("same private link from your first email");
+  });
 });
 
 describe("review invitation queue", () => {
@@ -203,6 +214,50 @@ describe("review invitation queue", () => {
     expect(fetchMock).not.toHaveBeenCalled();
     expect(result.failed).toBe(1);
   });
+
+  it("sends a reminder with the existing token and a separate idempotency key", async () => {
+    const token = createReviewToken(invitationId, 0)!;
+    const reminderJob = {
+      ...job,
+      delivery_generation: 0,
+      reminder_generation: 0,
+      token_hash: hashReviewToken(token),
+    };
+    const rpc = vi.fn(async (name: string) => {
+      if (name === "claim_product_review_reminders") return { data: [reminderJob], error: null };
+      return { data: true, error: null };
+    });
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ id: "email_review_reminder_1" }), { status: 200 }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const result = await processReviewReminderQueue(
+      { rpc } as never,
+      "live",
+      { sleep: async () => undefined },
+    );
+
+    expect(result).toEqual({ claimed: 1, accepted: 1, failed: 0 });
+    expect(rpc).toHaveBeenCalledWith("claim_product_review_reminders", {
+      p_environment: "live",
+      p_batch_size: 25,
+    });
+    const request = fetchMock.mock.calls[0][1] as RequestInit;
+    const headers = request.headers as Record<string, string>;
+    expect(headers["Idempotency-Key"]).toBe(`review-reminder-${invitationId}-0`);
+    const payload = JSON.parse(String(request.body));
+    expect(payload.html).toContain("A quick reminder about Sketch Daily");
+    expect(payload.html).toContain(`#token=${token}`);
+    expect(rpc).toHaveBeenCalledWith("finish_product_review_reminder_delivery", {
+      p_invitation_id: invitationId,
+      p_reminder_generation: 0,
+      p_status: "accepted",
+      p_provider_email_id: "email_review_reminder_1",
+      p_error_code: null,
+    });
+    expect(rpc).not.toHaveBeenCalledWith("attach_product_review_invitation_token", expect.anything());
+  });
 });
 
 describe("review invitation cron", () => {
@@ -216,6 +271,32 @@ describe("review invitation cron", () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ skipped: true });
     expect(mocks.createSupabaseAdminClient).not.toHaveBeenCalled();
+  });
+
+  it("processes due invitations and reminders during the same daily run", async () => {
+    vi.stubEnv("CRON_SECRET", "cron-secret");
+    vi.stubEnv("RAZORPAY_OAUTH_MODE", "test");
+    const rpc = vi.fn().mockResolvedValue({ data: [], error: null });
+    mocks.createSupabaseAdminClient.mockReturnValue({ rpc });
+
+    const response = await reviewCron(new Request("https://cloverloop.test/api/cron/review-invitations", {
+      headers: { authorization: "Bearer cron-secret" },
+    }));
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      environment: "test",
+      reviewInvitations: { claimed: 0, accepted: 0, failed: 0 },
+      reviewReminders: { claimed: 0, accepted: 0, failed: 0 },
+    });
+    expect(rpc).toHaveBeenCalledWith("claim_product_review_invitations", {
+      p_environment: "test",
+      p_batch_size: 25,
+    });
+    expect(rpc).toHaveBeenCalledWith("claim_product_review_reminders", {
+      p_environment: "test",
+      p_batch_size: 25,
+    });
   });
 });
 

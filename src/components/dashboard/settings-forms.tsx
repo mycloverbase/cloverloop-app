@@ -341,10 +341,10 @@ export function AccountDeletionForm() {
         const { error: signOutError } = await supabase.auth.signOut({ scope: "local" });
         if (signOutError) {
           console.error("The deleted account's browser session could not be cleared.", signOutError);
-          router.replace("/login?account=deleted&session=clear-failed");
+          router.replace("/signup?account=deleted&session=clear-failed");
           return;
         }
-        router.replace("/login?account=deleted");
+        router.replace("/signup?account=deleted");
       } catch (deleteError) {
         console.error("Could not delete the creator account.", deleteError);
         setError("Account deletion could not be completed. Check your connection and try again.");

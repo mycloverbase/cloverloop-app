@@ -62,6 +62,29 @@
   .admin-table-scroll .order-table {
     min-width: 860px;
   }
+
+  .admin-table-scroll .admin-users-table {
+    min-width: 1040px;
+  }
+}
+
+.admin-user-plan {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+}
+
+.admin-user-plan-fee,
+.admin-user-plan-note {
+  color: var(--muted, #66776c);
+  font-size: 0.75rem;
+  line-height: 1.35;
+}
+
+.admin-users-table td[data-label="User"] .order-muted {
+  display: block;
+  max-width: 220px;
+  overflow-wrap: anywhere;
 }
 
 .admin-mono {
@@ -337,5 +360,62 @@ a.admin-overview-card:focus-visible {
   .admin-detail-list div {
     grid-template-columns: minmax(0, 1fr);
     gap: 2px;
+  }
+}
+
+@media (max-width: 680px) {
+  .admin-table-scroll .admin-users-table tbody tr {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    grid-template-areas:
+      "user plan"
+      "username signed"
+      "storefront account"
+      "products actions";
+    gap: 12px 10px;
+    padding: 14px;
+  }
+
+  .admin-table-scroll .admin-users-table td {
+    min-width: 0;
+  }
+
+  .admin-table-scroll .admin-users-table td[data-label]::before {
+    display: block;
+    margin-bottom: 4px;
+    color: var(--muted, #66776c);
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    line-height: 1.2;
+    text-transform: uppercase;
+    content: attr(data-label);
+  }
+
+  .admin-table-scroll .admin-users-table td[data-label="User"] { grid-area: user; }
+  .admin-table-scroll .admin-users-table td[data-label="Plan / fee"] { grid-area: plan; }
+  .admin-table-scroll .admin-users-table td[data-label="Username"] { grid-area: username; overflow-wrap: anywhere; }
+  .admin-table-scroll .admin-users-table td[data-label="Signed up"] { grid-area: signed; }
+  .admin-table-scroll .admin-users-table td[data-label="Storefront"] { grid-area: storefront; }
+  .admin-table-scroll .admin-users-table td[data-label="Account"] { grid-area: account; }
+  .admin-table-scroll .admin-users-table td[data-label="Products"] { grid-area: products; text-align: left; }
+  .admin-table-scroll .admin-users-table td[data-label="Manage"] { grid-area: actions; justify-self: end; align-self: end; }
+
+  .admin-table-scroll .admin-users-table td[data-label="Signed up"] time {
+    overflow-wrap: anywhere;
+  }
+
+  .admin-table-scroll .admin-users-table .admin-row-actions a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 36px;
+    border: 1px solid #cfdacf;
+    border-radius: 8px;
+    padding: 6px 12px;
+    text-decoration: none;
+  }
+
+  .admin-table-scroll .admin-users-table tbody tr:hover td {
+    background: transparent;
   }
 }

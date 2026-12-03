@@ -56,7 +56,7 @@ export function CreatorReviews({ reviews, notice }: { reviews: CreatorReview[]; 
         <div>
           <span className="eyebrow">Customer feedback</span>
           <h1>Reviews</h1>
-          <p>Verified buyers are invited to review a product 5 days after a successful payment.</p>
+          <p>Verified buyers receive a review invitation 3 days after payment and a reminder on day 5 if they have not submitted a review.</p>
         </div>
       </header>
 
@@ -167,7 +167,7 @@ export function CreatorReviews({ reviews, notice }: { reviews: CreatorReview[]; 
             <div>
               <strong>No reviews yet</strong>
               <p>
-                When buyers complete a paid purchase, CloverLoop emails them a private review link after 5 days.
+                When buyers complete a paid purchase, CloverLoop emails them a private review link after 3 days and sends one reminder on day 5 if they have not submitted a review.
                 Their verified reviews will appear here and on your product pages.
               </p>
             </div>

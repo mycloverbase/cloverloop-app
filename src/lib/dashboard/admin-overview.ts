@@ -1,3 +1,5 @@
+import { formatRupeesCeilingFromPaise } from "@/lib/money";
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -29,14 +31,11 @@ export function formatAdminOverviewMetrics(data: unknown): {
     return null;
   }
 
-  const paisePerRupee = BigInt(100);
-  const rupees = grossSalesPaise / paisePerRupee;
-  const paise = (grossSalesPaise % paisePerRupee).toString().padStart(2, "0");
   const formatCount = (value: bigint) => new Intl.NumberFormat("en-IN").format(value);
 
   return {
     totalOrders: formatCount(totalOrders),
-    grossSales: `₹${formatCount(rupees)}.${paise}`,
+    grossSales: formatRupeesCeilingFromPaise(grossSalesPaise),
     publishedStorefronts: formatCount(publishedStorefronts),
     totalCreators: formatCount(totalCreators),
   };

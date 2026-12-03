@@ -243,7 +243,10 @@ export async function processRazorpayCommissionAuthorisationEmailQueue(
   let retriedCount = 0;
   let failedCount = 0;
   const configured = isTransactionalEmailConfigured();
-  const partnershipsCcEmail = process.env.RAZORPAY_PARTNERSHIPS_CC_EMAIL?.trim();
+  const partnershipsCcEmails = (process.env.RAZORPAY_PARTNERSHIPS_CC_EMAIL ?? "")
+    .split(",")
+    .map((email) => email.trim())
+    .filter(Boolean);
   for (const candidate of data) {
     const claim = parseClaim(candidate);
     if (!claim) {
@@ -257,12 +260,16 @@ export async function processRazorpayCommissionAuthorisationEmailQueue(
       try {
         const email = emailBody(claim);
         const cc = [claim.creator_email];
-        if (
-          partnershipsCcEmail &&
-          partnershipsCcEmail.toLowerCase() !== claim.creator_email.trim().toLowerCase() &&
-          partnershipsCcEmail.toLowerCase() !== claim.recipient_email.trim().toLowerCase()
-        ) {
-          cc.push(partnershipsCcEmail);
+        const includedCc = new Set([
+          claim.creator_email.trim().toLowerCase(),
+          claim.recipient_email.trim().toLowerCase(),
+        ]);
+        for (const address of partnershipsCcEmails) {
+          const normalizedAddress = address.toLowerCase();
+          if (!includedCc.has(normalizedAddress)) {
+            cc.push(address);
+            includedCc.add(normalizedAddress);
+          }
         }
         const result = await sendTransactionalEmail(
           {

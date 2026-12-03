@@ -17,14 +17,21 @@ describe("parseSalesOverviewPeriod", () => {
 });
 
 describe("formatSalesOverview", () => {
-  it("formats paise and transaction counts using Indian number grouping", () => {
+  it("rounds revenue up to whole rupees and formats transaction counts using Indian grouping", () => {
     expect(formatSalesOverview([{
       gross_sales_paise: "123456789",
       sale_count: "1234567",
     }])).toEqual({
-      revenue: "₹12,34,567.89",
+      revenue: "₹12,34,568",
       sales: "12,34,567",
     });
+  });
+
+  it("rounds even one paise up to one rupee", () => {
+    expect(formatSalesOverview([{
+      gross_sales_paise: "1",
+      sale_count: "1",
+    }])?.revenue).toBe("₹1");
   });
 
   it("formats an empty sales summary as zero", () => {
@@ -32,7 +39,7 @@ describe("formatSalesOverview", () => {
       gross_sales_paise: "0",
       sale_count: "0",
     }])).toEqual({
-      revenue: "₹0.00",
+      revenue: "₹0",
       sales: "0",
     });
   });

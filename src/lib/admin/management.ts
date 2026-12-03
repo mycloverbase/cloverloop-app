@@ -325,6 +325,8 @@ export type AdminUserRow = {
   username: string | null;
   createdAt: string;
   planKey: string;
+  founderStatus: "active" | "expired" | null;
+  platformFeePercentage: number;
   storefrontStatus: string;
   productCount: number;
   accountStatus: "active" | "deactivated";
@@ -344,6 +346,8 @@ export function parseAdminUsers(value: unknown): { total: number; plans: string[
       username: nullableText(row.username),
       createdAt: text(row.created_at),
       planKey: text(row.plan_key) || "free",
+      founderStatus: row.founder_status === "active" || row.founder_status === "expired" ? row.founder_status : null,
+      platformFeePercentage: num(row.platform_fee_percentage),
       storefrontStatus: text(row.storefront_status) || "none",
       productCount: num(row.product_count),
       accountStatus: row.account_status === "deactivated" ? "deactivated" : "active",

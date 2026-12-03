@@ -44,7 +44,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
   const submittingRef = useRef(false);
   const callbackError = searchParams.get("error");
   const consentRequired = searchParams.get("consent") === "required";
-  const accountDeleted = mode === "login" && searchParams.get("account") === "deleted";
+  const accountDeleted = searchParams.get("account") === "deleted";
   const sessionClearFailed = searchParams.get("session") === "clear-failed";
   const requestedUsername = searchParams.get("username")?.trim() ?? "";
   const storefrontUsername =
@@ -319,8 +319,8 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
     <div className="auth-form-wrap">
       {accountDeleted && (
         <p className="form-message form-success" role="status">
-          Your CloverLoop account has been deleted.
-          {sessionClearFailed ? " This browser session could not be cleared automatically; close this tab before signing in again." : ""}
+          Your CloverLoop account has been deleted. Create a new account to start over.
+          {sessionClearFailed ? " This browser session could not be cleared automatically; close this tab before continuing." : ""}
         </p>
       )}
       {mode === "signup" && storefrontUsername && (

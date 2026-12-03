@@ -24,9 +24,6 @@ export function StorefrontBundleBanner({
       <ul className="storefront-bundle-banner-chips">
         {offers.map((tier) => <li key={tier.minQuantity}>{bundleOfferLabel(tier)}</li>)}
       </ul>
-      {compact ? null : (
-        <p className="storefront-bundle-banner-note">Add paid products to your cart; the best offer is applied automatically at checkout.</p>
-      )}
     </aside>
   );
 }

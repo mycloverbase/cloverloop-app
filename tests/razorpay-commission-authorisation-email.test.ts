@@ -98,6 +98,28 @@ describe("Razorpay commission authorization email queue", () => {
     );
   });
 
+  it("supports multiple comma-separated partnership CC addresses without duplicates", async () => {
+    const admin = createAdmin();
+    vi.stubEnv(
+      "RAZORPAY_PARTNERSHIPS_CC_EMAIL",
+      "anmol.agrawal@razorpay.com, second@example.test, CREATOR@example.test, partnerships@razorpay.example, anmol.agrawal@razorpay.com",
+    );
+    const fetch = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body)) as { cc: string[] };
+      expect(body.cc).toEqual([
+        "creator@example.test",
+        "anmol.agrawal@razorpay.com",
+        "second@example.test",
+      ]);
+      return Response.json({ id: "resend-message-2" });
+    });
+    vi.stubGlobal("fetch", fetch);
+
+    const result = await processRazorpayCommissionAuthorisationEmailQueue(admin as never);
+
+    expect(result).toEqual({ claimed: 1, sent: 1, retried: 0, failed: 0 });
+  });
+
   it("records temporary provider failures for retry without discarding consent", async () => {
     const admin = createAdmin();
     vi.stubGlobal(

@@ -55,6 +55,7 @@ describe("admin users and storefronts", () => {
     const args = adminUserRpcArgs(filters);
     expect(args).toEqual(expect.objectContaining({ p_search: "priya", p_plan: "pro_creator", p_storefront_status: "none", p_sort: "newest" }));
     expect(args.p_from).toBe("2026-10-31T18:30:00.000Z");
+    expect(parseAdminUserFilters({ plan: "founding_creator" }).plan).toBe("founding_creator");
     expect(parseAdminUserFilters({ plan: "x'; drop" }).plan).toBeNull();
   });
 
@@ -65,10 +66,19 @@ describe("admin users and storefronts", () => {
   });
 
   it("parses users safely", () => {
-    const list = parseAdminUsers({ total: 1, plans: ["free", "pro_creator", "bad plan"], users: [{ id: "u1", email: "a@example.com", account_status: "deactivated", plan_key: "pro_creator" }] });
-    expect(list.plans).toEqual(["free", "pro_creator"]);
+    const list = parseAdminUsers({
+      total: 2,
+      plans: ["free", "pro_creator", "founding_creator", "bad plan"],
+      users: [
+        { id: "u1", email: "a@example.com", account_status: "deactivated", plan_key: "pro_creator" },
+        { id: "u2", plan_key: "founding_creator", founder_status: "active", platform_fee_percentage: 0 },
+      ],
+    });
+    expect(list.plans).toEqual(["founding_creator", "free", "pro_creator"]);
     expect(list.users[0]).toEqual(expect.objectContaining({ accountStatus: "deactivated", storefrontStatus: "none", productCount: 0 }));
+    expect(list.users[1]).toEqual(expect.objectContaining({ planKey: "founding_creator", founderStatus: "active", platformFeePercentage: 0 }));
     expect(planLabel("pro_creator")).toBe("Pro Creator");
+    expect(planLabel("founding_creator")).toBe("Founding Creator");
     expect(planLabel("some_new_plan")).toBe("Some new plan");
   });
 });

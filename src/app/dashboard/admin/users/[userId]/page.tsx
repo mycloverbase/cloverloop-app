@@ -26,6 +26,8 @@ type AdminUser = {
   name: string;
   is_admin: boolean;
   plan_key: string;
+  founder_status: "active" | "expired" | null;
+  platform_fee_percentage: number;
   account_status: "active" | "deactivated";
   account_status_reason: string | null;
   account_status_changed_at: string | null;
@@ -232,7 +234,20 @@ export default async function AdminUserPage({ params }: { params: Promise<{ user
           <section className="dashboard-card" aria-labelledby="admin-account-title">
             <h2 id="admin-account-title" className="admin-card-title">Account</h2>
             <dl className="admin-detail-list">
-              <div><dt>Plan</dt><dd>{planLabel(account.plan_key)}</dd></div>
+              <div>
+                <dt>Plan</dt>
+                <dd>
+                  <div className="admin-user-plan">
+                    <AdminStatusBadge tone={account.plan_key === "founding_creator" ? "good" : "neutral"}>
+                      {planLabel(account.plan_key)}
+                    </AdminStatusBadge>
+                    <span className="admin-user-plan-fee">{account.platform_fee_percentage}% platform fee</span>
+                    {account.founder_status === "expired" ? (
+                      <span className="admin-user-plan-note">Founding Creator benefit expired</span>
+                    ) : null}
+                  </div>
+                </dd>
+              </div>
               <div><dt>Marketing emails</dt><dd>{account.marketing_emails ? "Opted in" : "Not opted in"}</dd></div>
               <div><dt>Status</dt><dd>{account.account_status === "active" ? "Active" : `Deactivated ${adminDate(account.account_status_changed_at, true)}`}</dd></div>
               {account.account_status === "deactivated" && account.account_status_reason ? (
