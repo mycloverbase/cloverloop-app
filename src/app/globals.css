@@ -12430,22 +12430,23 @@ a {
 
 .product-media-instagram-viewport {
   position: relative;
-  width: min(326px, 78cqi);
-  height: min(416px, 100%);
-  overflow: hidden;
+  width: min(326px, 100cqi);
+  height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
   background: #000;
 }
 
 .product-media-instagram-viewport blockquote,
 .product-media-instagram-viewport iframe {
-  position: absolute !important;
-  top: calc(-50px * min(1, calc(100cqi / 416px)));
+  position: relative !important;
+  top: 0 !important;
   left: 0;
   width: 326px !important;
   min-width: 326px !important;
   max-width: none !important;
   margin: 0 !important;
-  transform: scale(min(1, calc(100cqi / 416px)));
+  transform: scale(min(1, calc(100cqi / 326px)));
   transform-origin: top left;
 }
 
