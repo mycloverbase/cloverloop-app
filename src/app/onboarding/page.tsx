@@ -40,10 +40,9 @@ async function getListingCount(
 export default async function CreatorOnboardingPage({
   searchParams,
 }: {
-  searchParams: Promise<{ flow?: string | string[]; referral?: string | string[] }>;
+  searchParams: Promise<{ referral?: string | string[] }>;
 }) {
   const params = await searchParams;
-  const flow = Array.isArray(params.flow) ? params.flow[0] : params.flow;
   const referral = Array.isArray(params.referral) ? params.referral[0] : params.referral;
   const { supabase, user, profile } = await requireCreatorContext();
 
@@ -57,7 +56,7 @@ export default async function CreatorOnboardingPage({
     throw new Error("Your onboarding progress could not be loaded. Please try again.");
   }
 
-  if (!progressResponse.data && flow === "signup") {
+  if (!progressResponse.data) {
     const { error } = await supabase.rpc("initialize_my_creator_onboarding");
     if (error) {
       console.error("Could not initialize creator onboarding progress.", error);

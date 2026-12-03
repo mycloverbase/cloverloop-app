@@ -34,7 +34,7 @@ export async function GET(request: NextRequest) {
     return response;
   }
 
-  const nextPath = safeInternalPath(request.nextUrl.searchParams.get("next"));
+  let nextPath = safeInternalPath(request.nextUrl.searchParams.get("next"));
   const consentParam = request.nextUrl.searchParams.get("marketing_consent");
   const marketingConsent = consentParam === "1" ? true : consentParam === "0" ? false : null;
   const agreementProof = request.cookies.get(CREATOR_AGREEMENT_PROOF_COOKIE)?.value;
@@ -59,6 +59,7 @@ export async function GET(request: NextRequest) {
   }
   const { data: { user }, error: userError } = await supabase.auth.getUser();
   let agreementAccepted = false;
+  let signupProofAccepted = false;
   if (userError || !user) {
     console.error("Could not verify Creator Agreement acceptance after authentication.", userError);
   } else if (agreementProof) {
@@ -70,10 +71,22 @@ export async function GET(request: NextRequest) {
     if (!acceptance.ok) {
       console.error("The Creator Agreement acceptance proof could not be recorded.");
     } else {
+      signupProofAccepted = true;
       agreementAccepted = await creatorAgreementIsAccepted(supabase);
     }
   } else {
     agreementAccepted = await creatorAgreementIsAccepted(supabase);
+  }
+
+  if (signupProofAccepted && agreementAccepted) {
+    const onboardingDestination = new URL(nextPath, request.url);
+    if (onboardingDestination.pathname !== "/onboarding") {
+      onboardingDestination.pathname = "/onboarding";
+      onboardingDestination.search = "";
+    }
+    onboardingDestination.searchParams.set("flow", "signup");
+    nextPath = `${onboardingDestination.pathname}${onboardingDestination.search}`;
+    response.headers.set("Location", onboardingDestination.toString());
   }
 
   // Only an explicit opt-in is recorded here. An unticked box means "no new consent", never an

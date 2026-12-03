@@ -55,10 +55,13 @@ describe("email authentication callback", () => {
       { headers: { cookie: "cloverloop-creator-agreement-proof=valid-proof" } },
     );
 
-    await GET(request);
+    const response = await GET(request);
 
     expect(mocks.recordCreatorAgreementAcceptance.mock.invocationCallOrder[0])
       .toBeLessThan(mocks.rpc.mock.invocationCallOrder[0]);
+    expect(response.headers.get("location")).toBe(
+      "https://cloverloop.test/onboarding?flow=signup",
+    );
     expect(mocks.rpc).toHaveBeenCalledWith("save_my_marketing_consent", {
       requested_consent: true,
       consent_source: "signup_email",
@@ -70,9 +73,10 @@ describe("email authentication callback", () => {
       "https://cloverloop.test/auth/callback?code=auth-code&next=%2Fdashboard&marketing_consent=0",
     );
 
-    await GET(request);
+    const response = await GET(request);
 
     expect(mocks.rpc).not.toHaveBeenCalledWith("save_my_marketing_consent", expect.anything());
+    expect(response.headers.get("location")).toBe("https://cloverloop.test/dashboard");
   });
 
   it("records Google sign-ups with their own consent source", async () => {
@@ -82,14 +86,18 @@ describe("email authentication callback", () => {
     });
     const request = new NextRequest(
       "https://cloverloop.test/auth/callback?code=auth-code&next=%2Fdashboard&marketing_consent=1",
+      { headers: { cookie: "cloverloop-creator-agreement-proof=valid-proof" } },
     );
 
-    await GET(request);
+    const response = await GET(request);
 
     expect(mocks.rpc).toHaveBeenCalledWith("save_my_marketing_consent", {
       requested_consent: true,
       consent_source: "signup_google",
     });
+    expect(response.headers.get("location")).toBe(
+      "https://cloverloop.test/onboarding?flow=signup",
+    );
   });
 
   it("does not save marketing consent when agreement acceptance is missing", async () => {
