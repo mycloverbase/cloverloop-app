@@ -65,9 +65,9 @@ describe("ensureCreatorProfile", () => {
     );
   });
 
-  it("waits briefly for a newly created profile to become visible", async () => {
+  it("waits for a newly created profile that becomes visible after a delay", async () => {
     const { client } = createClient(
-      [null, null, { user_id: userId }],
+      [null, null, null, null, null, null, null, { user_id: userId }],
       [null],
     );
 

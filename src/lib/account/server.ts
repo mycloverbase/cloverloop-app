@@ -135,11 +135,17 @@ export async function ensureCreatorProfile(
     throw new Error("Your creator profile could not be created. Please try again.");
   }
 
-  for (let attempt = 0; attempt < 5; attempt += 1) {
-    if (attempt > 0) await new Promise((resolve) => setTimeout(resolve, 250));
+  const visibilityAttempts = 13;
+  const visibilityRetryDelayMs = 250;
+  for (let attempt = 0; attempt < visibilityAttempts; attempt += 1) {
+    if (attempt > 0) await new Promise((resolve) => setTimeout(resolve, visibilityRetryDelayMs));
     const created = await loadProfile(client, user.id);
     if (created) return created;
   }
+  console.error("Creator profile was not visible after the upsert retry window.", {
+    attempts: visibilityAttempts,
+    retryDelayMs: visibilityRetryDelayMs,
+  });
   throw new Error("Your creator profile could not be created. Please try again.");
 }
 
