@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowLeft, Mail, Send } from "lucide-react";
 import { resendOrderDownloadLinksAction } from "@/app/dashboard/orders/actions";
+import { PendingSubmitButton } from "@/components/pending-action-button";
 import {
   RESEND_LIMIT_PER_DAY,
   RESEND_MESSAGES,
@@ -118,9 +119,13 @@ export function CreatorOrderDetail({ order, resend }: { order: OrderDetail; rese
             {delivery.canResend ? (
               <form action={resendOrderDownloadLinksAction} className="order-resend-form">
                 <input type="hidden" name="order_id" value={order.orderId} />
-                <button type="submit" className="button button-secondary" disabled={delivery.resendLimitReached}>
+                <PendingSubmitButton
+                  className="button button-secondary"
+                  disabled={delivery.resendLimitReached}
+                  pendingLabel="Sending download links..."
+                >
                   <Send size={15} aria-hidden="true" /> Resend download links
-                </button>
+                </PendingSubmitButton>
                 <p className="order-muted">
                   Emails the buyer the same secure links. Expiry dates and download limits don&apos;t change.
                   {delivery.resendLimitReached

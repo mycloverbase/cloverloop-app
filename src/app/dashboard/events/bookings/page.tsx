@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight, Ticket } from "lucide-react";
 import { BOOKING_STATUS_LABELS, money, parseBookingList } from "@/lib/events/dashboard";
 import { loadEventsWorkspace } from "@/lib/events/load";
 import { formatInZone } from "@/lib/events/time";
+import { PendingNavigationSubmitButton } from "@/components/pending-action-button";
 
 export const metadata: Metadata = { title: "Bookings | CloverLoop creator dashboard", robots: { index: false, follow: false } };
 
@@ -61,7 +62,9 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
             <option value="refunded">Refunded</option>
           </select>
         </label>
-        <div className="order-filter-actions"><button type="submit" className="button">Apply</button></div>
+        <div className="order-filter-actions">
+          <PendingNavigationSubmitButton className="button" pendingLabel="Applying filters...">Apply</PendingNavigationSubmitButton>
+        </div>
       </form>
       {list.length ? (
         <section className="dashboard-card order-list-card" aria-labelledby="bookings-title">

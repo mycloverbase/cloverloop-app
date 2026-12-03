@@ -3,6 +3,7 @@
 import { ChevronLeft, ChevronRight, LoaderCircle } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { addDays, localDateInZone, timezoneLabel } from "@/lib/events/time";
+import { AsyncActionButton } from "@/components/pending-action-button";
 
 function dateParts(date: string) {
   const instant = new Date(`${date}T12:00:00Z`);
@@ -119,9 +120,15 @@ export function SlotPicker({
         <p className="events-slot-status">No times left on this day. Try another date.</p>
       )}
       {actionLabel && choice ? (
-        <button type="button" className="button" disabled={busy} onClick={() => onPick(choice)}>
-          {busy ? <LoaderCircle className="spin" size={15} aria-hidden="true" /> : null} {actionLabel}
-        </button>
+        <AsyncActionButton
+          type="button"
+          className="button"
+          pending={busy}
+          pendingLabel="Updating booking..."
+          onClick={() => onPick(choice)}
+        >
+          {actionLabel}
+        </AsyncActionButton>
       ) : null}
     </div>
   );

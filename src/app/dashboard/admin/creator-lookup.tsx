@@ -1,12 +1,13 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import {
   changeFoundingCreatorEntitlementAction,
   changeCreatorPlanAction,
   lookupCreatorByEmailAction,
   restoreStorefrontAction,
 } from "@/app/dashboard/admin/actions";
+import { AsyncActionButton, PendingSubmitButton } from "@/components/pending-action-button";
 
 type LookupResult = Awaited<ReturnType<typeof lookupCreatorByEmailAction>>;
 
@@ -27,11 +28,14 @@ export function AdminCreatorLookup({
 }) {
   const [result, setResult] = useState<LookupResult | null>(null);
   const [pending, setPending] = useState(false);
+  const pendingRef = useRef(false);
 
   function lookupCreator(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (pendingRef.current) return;
     const formData = new FormData(event.currentTarget);
     setResult(null);
+    pendingRef.current = true;
     setPending(true);
     void lookupCreatorByEmailAction(formData)
       .then(setResult, () => {
@@ -40,7 +44,10 @@ export function AdminCreatorLookup({
           message: "The lookup request failed. Check your connection and try again.",
         });
       })
-      .finally(() => setPending(false));
+      .finally(() => {
+        pendingRef.current = false;
+        setPending(false);
+      });
   }
 
   return (
@@ -51,9 +58,14 @@ export function AdminCreatorLookup({
             <span>Creator registered email</span>
             <input name="creator_email" type="email" autoComplete="email" required maxLength={254} />
           </label>
-          <button className="dashboard-small-button" type="submit" disabled={pending}>
-            {pending ? "Fetching details..." : "Fetch user details"}
-          </button>
+          <AsyncActionButton
+            className="dashboard-small-button"
+            type="submit"
+            pending={pending}
+            pendingLabel="Fetching details..."
+          >
+            Fetch user details
+          </AsyncActionButton>
         </form>
         {result?.ok === false ? (
           <p className="dashboard-message dashboard-message-warning" role="alert">{result.message}</p>
@@ -98,7 +110,9 @@ export function AdminCreatorLookup({
                 <span>Reason</span>
                 <input name="reason" minLength={5} maxLength={500} required />
               </label>
-              <button className="dashboard-small-button" type="submit">Save plan change</button>
+              <PendingSubmitButton className="dashboard-small-button" pendingLabel="Saving plan...">
+                Save plan change
+              </PendingSubmitButton>
             </form>
           ) : mode === "founding-creators" ? (
             <>
@@ -117,11 +131,14 @@ export function AdminCreatorLookup({
                 <span>{result.creator.founderStatus === "active" ? "Removal reason" : "Grant reason"}</span>
                 <input name="reason" minLength={5} maxLength={500} required />
               </label>
-              <button className="dashboard-small-button" type="submit">
+              <PendingSubmitButton
+                className="dashboard-small-button"
+                pendingLabel={result.creator.founderStatus === "active" ? "Removing entitlement..." : "Adding entitlement..."}
+              >
                 {result.creator.founderStatus === "active"
                   ? "Remove Founding Creator entitlement"
                   : "Add Founding Creator entitlement"}
-              </button>
+              </PendingSubmitButton>
               </form>
             </>
           ) : result.creator.storefrontStatus === "deletion_pending" ? (
@@ -135,7 +152,9 @@ export function AdminCreatorLookup({
                     <span>Recovery reason</span>
                     <input name="reason" minLength={5} maxLength={500} required />
                   </label>
-                  <button className="dashboard-small-button" type="submit">Restore as unpublished</button>
+                  <PendingSubmitButton className="dashboard-small-button" pendingLabel="Restoring storefront...">
+                    Restore as unpublished
+                  </PendingSubmitButton>
                 </form>
               ) : (
                 <p className="dashboard-message dashboard-message-warning" role="status">

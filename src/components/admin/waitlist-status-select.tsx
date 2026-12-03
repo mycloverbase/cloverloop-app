@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { LoaderCircle } from "lucide-react";
 import { setWaitlistStatusAction } from "@/app/dashboard/admin/manage-actions";
 
 export function WaitlistStatusSelect({ entryId, status }: { entryId: string; status: string }) {
@@ -16,6 +17,7 @@ export function WaitlistStatusSelect({ entryId, status }: { entryId: string; sta
         aria-label="Waitlist status"
         value={value}
         disabled={pending}
+        aria-busy={pending}
         onChange={(event) => {
           const next = event.target.value;
           const previous = value;
@@ -34,6 +36,11 @@ export function WaitlistStatusSelect({ entryId, status }: { entryId: string; sta
         <option value="invited">Invited</option>
         <option value="declined">Declined</option>
       </select>
+      {pending ? (
+        <small className="order-muted" role="status" aria-live="polite">
+          <LoaderCircle className="spin" size={14} aria-hidden="true" /> Saving status...
+        </small>
+      ) : null}
       {message ? <small className="order-muted is-warning" role="alert">{message}</small> : null}
     </span>
   );

@@ -2,8 +2,9 @@
 
 import { useId, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { LoaderCircle, Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { saveBundleOffersAction } from "@/app/dashboard/products/bundle-offer-actions";
+import { AsyncActionButton } from "@/components/pending-action-button";
 import {
   BUNDLE_OFFER_MAX_PERCENT,
   BUNDLE_OFFER_MAX_QUANTITY,
@@ -195,10 +196,16 @@ export function BundleOfferManager({
           <input type="checkbox" checked={enabled} disabled={disabled} onChange={(event) => { setEnabled(event.target.checked); setResult(null); }} />
           <span>Show offers on my storefront</span>
         </label>
-        <button type="button" className="button" onClick={save} disabled={disabled || !dirty}>
-          {pending ? <LoaderCircle className="spin" size={16} aria-hidden="true" /> : null}
-          {pending ? "Saving…" : "Save offers"}
-        </button>
+        <AsyncActionButton
+          type="button"
+          className="button"
+          onClick={save}
+          disabled={disabled || !dirty}
+          pending={pending}
+          pendingLabel="Saving offers..."
+        >
+          Save offers
+        </AsyncActionButton>
       </div>
       {result ? (
         <p className={`dashboard-message ${result.ok ? "dashboard-message-success" : "dashboard-message-error"}`} role={result.ok ? "status" : "alert"}>

@@ -197,12 +197,16 @@ export default async function DashboardPage({
     if (!admin || !environment) {
       razorpayNeedsAttention = true;
     } else {
-      const { data: connection, error } = await admin
-        .from("creator_razorpay_connections")
-        .select("application_key,commission_rate,connection_status,token_expires_at")
-        .eq("creator_id", user.id)
-        .eq("environment", environment)
-        .maybeSingle();
+      const [connectionResult, checkoutConnectionStatus] = await Promise.all([
+        admin
+          .from("creator_razorpay_connections")
+          .select("application_key,commission_rate,connection_status,token_expires_at")
+          .eq("creator_id", user.id)
+          .eq("environment", environment)
+          .maybeSingle(),
+        getRazorpayCheckoutConnectionStatus(user.id, environment),
+      ]);
+      const { data: connection, error } = connectionResult;
       if (error) {
         console.error("Could not check the published storefront's Razorpay connection.", {
           code: error.code,
@@ -215,7 +219,6 @@ export default async function DashboardPage({
         entitlements.platformFeePercentage,
         entitlements.founderStatus,
       );
-      const checkoutConnectionStatus = await getRazorpayCheckoutConnectionStatus(user.id, environment);
       razorpayNeedsAttention = !connection ||
         connection.connection_status !== "connected" ||
         checkoutConnectionStatus !== "connected" ||

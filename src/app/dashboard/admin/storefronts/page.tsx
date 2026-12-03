@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ExternalLink, Search } from "lucide-react";
 import { AdminBackLink, AdminPagination, AdminStatusBadge, storefrontTone } from "@/components/admin/admin-list-ui";
+import { PendingNavigationSubmitButton } from "@/components/pending-action-button";
 import { requireAdminContext } from "@/lib/admin/server";
 import {
   ADMIN_PAGE_SIZE,
@@ -83,7 +84,7 @@ export default async function AdminStorefrontsPage({
           </select>
         </label>
         <div className="order-filter-actions">
-          <button type="submit" className="button">Apply</button>
+          <PendingNavigationSubmitButton className="button" pendingLabel="Applying filters...">Apply</PendingNavigationSubmitButton>
           {filtered ? <Link className="button button-secondary" href="/dashboard/admin/storefronts">Clear</Link> : null}
         </div>
       </form>

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { moderateProductReviewAction } from "@/app/dashboard/admin/actions";
+import { PendingSubmitButton } from "@/components/pending-action-button";
 import { StarRating } from "@/components/reviews/star-rating";
 import { requireCreatorContext } from "@/lib/account/server";
 import "@/components/reviews/reviews.css";
@@ -117,14 +118,18 @@ export default async function ReviewModerationPage({
                 </label>
                 <div className="dashboard-card-links">
                   {report.review_status === "published" ? (
-                    <button className="button" type="submit" name="moderation_action" value="hide">Hide review</button>
+                    <PendingSubmitButton className="button" name="moderation_action" value="hide" pendingLabel="Updating review...">
+                      Hide review
+                    </PendingSubmitButton>
                   ) : (
-                    <button className="button" type="submit" name="moderation_action" value="restore">Restore review</button>
+                    <PendingSubmitButton className="button" name="moderation_action" value="restore" pendingLabel="Updating review...">
+                      Restore review
+                    </PendingSubmitButton>
                   )}
                   {report.report_status === "open" ? (
-                    <button className="button button-secondary" type="submit" name="moderation_action" value="dismiss_reports">
+                    <PendingSubmitButton className="button button-secondary" name="moderation_action" value="dismiss_reports" pendingLabel="Updating report...">
                       Dismiss report
-                    </button>
+                    </PendingSubmitButton>
                   ) : null}
                 </div>
               </form>

@@ -1,8 +1,9 @@
 "use client";
 
 import { useState, useTransition, type FormEvent } from "react";
-import { LoaderCircle, Send } from "lucide-react";
+import { Send } from "lucide-react";
 import { submitCreatorFeedbackAction } from "@/app/dashboard/actions";
+import { AsyncActionButton } from "@/components/pending-action-button";
 
 export function FeedbackForm() {
   const [category, setCategory] = useState("general");
@@ -68,10 +69,15 @@ export function FeedbackForm() {
       {feedback && <p className="dashboard-message dashboard-message-success" role="status">{feedback}</p>}
       <div className="dashboard-form-actions">
         <span>Please do not include passwords or private payment information.</span>
-        <button type="submit" className="button" disabled={isPending || message.trim().length < 10}>
-          {isPending ? <LoaderCircle className="spin" size={17} /> : <Send size={16} aria-hidden="true" />}
-          Send feedback
-        </button>
+        <AsyncActionButton
+          type="submit"
+          className="button"
+          disabled={message.trim().length < 10}
+          pending={isPending}
+          pendingLabel="Sending feedback..."
+        >
+          <><Send size={16} aria-hidden="true" /> Send feedback</>
+        </AsyncActionButton>
       </div>
     </form>
   );

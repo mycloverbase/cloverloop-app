@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { CalendarCheck2 } from "lucide-react";
 import { GoogleCalendarDisconnect } from "@/components/events/google-calendar-disconnect";
+import { PendingNavigationSubmitButton } from "@/components/pending-action-button";
 import { ProLockedNotice } from "@/components/events/events-overview";
 import { getGoogleOAuthConfig } from "@/lib/google/calendar";
 import { loadEventsWorkspace } from "@/lib/events/load";
@@ -56,7 +57,12 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
             <GoogleCalendarDisconnect />
           ) : workspace.isPro ? (
             <form action="/api/google/calendar/connect" method="get">
-              <button type="submit" className="button">{connection ? "Reconnect Google Calendar" : "Connect Google Calendar"}</button>
+              <PendingNavigationSubmitButton
+                className="button"
+                pendingLabel={connection ? "Reconnecting Google Calendar..." : "Connecting Google Calendar..."}
+              >
+                {connection ? "Reconnect Google Calendar" : "Connect Google Calendar"}
+              </PendingNavigationSubmitButton>
             </form>
           ) : null}
         </div>

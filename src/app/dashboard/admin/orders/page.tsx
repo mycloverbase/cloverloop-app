@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Search } from "lucide-react";
 import { AdminBackLink, AdminPagination, AdminStatusBadge } from "@/components/admin/admin-list-ui";
+import { PendingNavigationSubmitButton } from "@/components/pending-action-button";
 import { requireAdminContext } from "@/lib/admin/server";
 import { formatRupeesCeilingFromPaise } from "@/lib/money";
 import {
@@ -102,7 +103,7 @@ export default async function AdminOrdersPage({
           </select>
         </label>
         <div className="order-filter-actions">
-          <button type="submit" className="button">Apply</button>
+          <PendingNavigationSubmitButton className="button" pendingLabel="Applying filters...">Apply</PendingNavigationSubmitButton>
           {filtered ? <Link className="button button-secondary" href={sales ? "/dashboard/admin/orders?view=sales" : "/dashboard/admin/orders"}>Clear</Link> : null}
         </div>
       </form>

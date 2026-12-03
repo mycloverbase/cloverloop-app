@@ -1,7 +1,6 @@
 "use client";
 
-import { LoaderCircle } from "lucide-react";
-import { useFormStatus } from "react-dom";
+import { PendingSubmitButton } from "@/components/pending-action-button";
 
 export function RazorpayActionButton({
   className,
@@ -14,17 +13,13 @@ export function RazorpayActionButton({
   label: string;
   pendingLabel: string;
 }) {
-  const { pending } = useFormStatus();
-
   return (
-    <button
+    <PendingSubmitButton
       className={className}
-      type="submit"
-      disabled={disabled || pending}
-      aria-busy={pending}
+      disabled={disabled}
+      pendingLabel={pendingLabel}
     >
-      {pending ? <LoaderCircle className="spin" size={16} aria-hidden="true" /> : null}
-      <span aria-live="polite">{pending ? pendingLabel : label}</span>
-    </button>
+      {label}
+    </PendingSubmitButton>
   );
 }

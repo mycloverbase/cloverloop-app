@@ -17,7 +17,6 @@ import {
   Eye,
   FileImage,
   GraduationCap,
-  LoaderCircle,
   Package,
   Plus,
   Power,
@@ -36,6 +35,7 @@ import {
 import { discountPercent } from "@/lib/cart/cart";
 import { ImageCropUploader } from "@/components/storefront/image-crop-uploader";
 import { StorefrontProductCard } from "@/components/storefront/storefront-product-card";
+import { AsyncActionButton } from "@/components/pending-action-button";
 import {
   PRODUCT_FILE_ACCEPT,
   validateProductFileMetadata,
@@ -256,8 +256,10 @@ export function ProductManager({
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<ProductField, string>>>({});
   const [feedback, setFeedback] = useState("");
   const [busy, setBusy] = useState(false);
+  const [busyAction, setBusyAction] = useState<"save" | "toggle" | "delete" | null>(null);
   const [mediaUploadBusy, setMediaUploadBusy] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
+  const busyRef = useRef(false);
   const formErrorRef = useRef<HTMLDivElement>(null);
   const productFormRef = useRef<HTMLFormElement>(null);
   const formScrollTarget = useRef<"top" | "editor" | null>(null);
@@ -367,6 +369,7 @@ export function ProductManager({
 
   async function saveForm(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (busyRef.current) return;
     if (!form) return;
     if (mediaUploadBusy) {
       rejectForm("Wait for product image uploads to finish before saving.");
@@ -438,7 +441,9 @@ export function ProductManager({
       return;
     }
 
+    busyRef.current = true;
     setBusy(true);
+    setBusyAction("save");
     setError("");
     setFormError("");
     setFieldErrors({});
@@ -549,65 +554,89 @@ export function ProductManager({
       console.error("Could not save product in the dashboard.", saveError);
       rejectForm(saveError instanceof Error ? saveError.message : "The product could not be saved. Please try again.");
     } finally {
+      busyRef.current = false;
       setBusy(false);
+      setBusyAction(null);
     }
   }
 
   async function toggleActive(product: CreatorStorefrontProduct) {
+    if (busyRef.current) return;
     if (!product.fileName) {
       setError("Upload a product file before activating this product.");
       return;
     }
+    busyRef.current = true;
     setBusy(true);
+    setBusyAction("toggle");
     setError("");
     setFeedback("");
-    const result = await saveProductAction(product.id, {
-      name: product.name,
-      description: product.description,
-      category: product.category,
-      subcategory: product.subcategory,
-      isFree: product.isFree,
-      pricePaise: product.pricePaise,
-      coverImagePath: product.coverImagePath,
-      isActive: !product.isActive,
-    });
-    setBusy(false);
-    if (!result.ok) {
-      setError(result.message);
-      return;
+    try {
+      const result = await saveProductAction(product.id, {
+        name: product.name,
+        description: product.description,
+        category: product.category,
+        subcategory: product.subcategory,
+        isFree: product.isFree,
+        pricePaise: product.pricePaise,
+        coverImagePath: product.coverImagePath,
+        isActive: !product.isActive,
+      });
+      if (!result.ok) {
+        setError(result.message);
+        return;
+      }
+      const updatedProduct = { ...product, isActive: !product.isActive };
+      if (
+        updatedProduct.isActive &&
+        !updatedProduct.isFree &&
+        updatedProduct.pricePaise > 0 &&
+        !products.some((item) =>
+          item.id !== updatedProduct.id && item.isActive && !item.isFree && item.pricePaise > 0,
+        )
+      ) {
+        onFirstPaidProductCreated?.();
+      }
+      onProductSaved?.(updatedProduct);
+      setProducts((current) => current.map((item) => item.id === product.id ? updatedProduct : item));
+      setFeedback(result.message);
+      router.refresh();
+    } catch (actionError) {
+      console.error("Could not update product status.", actionError);
+      setError("Product status could not be updated. Check your connection and try again.");
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+      setBusyAction(null);
     }
-    const updatedProduct = { ...product, isActive: !product.isActive };
-    if (
-      updatedProduct.isActive &&
-      !updatedProduct.isFree &&
-      updatedProduct.pricePaise > 0 &&
-      !products.some((item) =>
-        item.id !== updatedProduct.id && item.isActive && !item.isFree && item.pricePaise > 0,
-      )
-    ) {
-      onFirstPaidProductCreated?.();
-    }
-    onProductSaved?.(updatedProduct);
-    setProducts((current) => current.map((item) => item.id === product.id ? updatedProduct : item));
-    setFeedback(result.message);
-    router.refresh();
   }
 
   async function deleteProduct(product: CreatorStorefrontProduct) {
+    if (busyRef.current) return;
     if (!window.confirm(`Delete "${product.name}"? This removes it from your storefront.`)) return;
+    busyRef.current = true;
     setBusy(true);
+    setBusyAction("delete");
     setError("");
     setFeedback("");
-    const result = await deleteProductAction(product.id);
-    setBusy(false);
-    if (!result.ok) {
-      setError(result.message);
-      return;
+    try {
+      const result = await deleteProductAction(product.id);
+      if (!result.ok) {
+        setError(result.message);
+        return;
+      }
+      setProducts((current) => current.filter((item) => item.id !== product.id));
+      onProductDeleted?.(product.id);
+      setFeedback(result.message);
+      router.refresh();
+    } catch (actionError) {
+      console.error("Could not delete product.", actionError);
+      setError("The product could not be deleted. Check your connection and try again.");
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+      setBusyAction(null);
     }
-    setProducts((current) => current.filter((item) => item.id !== product.id));
-    onProductDeleted?.(product.id);
-    setFeedback(result.message);
-    router.refresh();
   }
 
   function updateProductImage(slot: number, path: string, url: string) {
@@ -1094,10 +1123,15 @@ export function ProductManager({
             ) : null}
             <div className="product-editor-footer-actions">
               <button className="dashboard-small-button" type="button" onClick={closeForm} disabled={busy || mediaUploadBusy}>Cancel</button>
-              <button className="dashboard-small-button product-save-button" type="submit" disabled={busy || mediaUploadBusy || form.productType !== "digital"}>
-                {busy ? <LoaderCircle size={16} className="spin" aria-hidden="true" /> : null}
-                {busy ? "Saving…" : "Save Product"}
-              </button>
+              <AsyncActionButton
+                className="dashboard-small-button product-save-button"
+                type="submit"
+                disabled={mediaUploadBusy || form.productType !== "digital"}
+                pending={busyAction === "save"}
+                pendingLabel="Saving product..."
+              >
+                Save Product
+              </AsyncActionButton>
             </div>
           </div>
         </form>
@@ -1173,22 +1207,26 @@ export function ProductManager({
                   <button type="button" className="dashboard-small-button" onClick={() => setPreview(product)}>
                     <Eye size={15} aria-hidden="true" /><span>Preview</span>
                   </button>
-                  <button
+                  <AsyncActionButton
                     type="button"
                     className="dashboard-small-button"
                     onClick={() => void toggleActive(product)}
                     disabled={busy || !product.fileName || storefrontStatus === "deletion_pending"}
+                    pending={busyAction === "toggle"}
+                    pendingLabel={product.isActive ? "Deactivating..." : "Activating..."}
                   >
                     <Power size={15} aria-hidden="true" /><span>{product.isActive ? "Deactivate" : "Activate"}</span>
-                  </button>
-                  <button
+                  </AsyncActionButton>
+                  <AsyncActionButton
                     type="button"
                     className="dashboard-danger-button"
                     onClick={() => void deleteProduct(product)}
                     disabled={busy || storefrontStatus === "deletion_pending"}
+                    pending={busyAction === "delete"}
+                    pendingLabel="Deleting product..."
                   >
                     <Trash2 size={15} aria-hidden="true" /><span>Delete</span>
-                  </button>
+                  </AsyncActionButton>
                 </div>
               </div>
             </article>

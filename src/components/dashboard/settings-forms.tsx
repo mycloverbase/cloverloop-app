@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition, type FormEvent } from "react";
-import { LoaderCircle, ShieldCheck, Trash2 } from "lucide-react";
+import { ShieldCheck, Trash2 } from "lucide-react";
 import {
   deleteCreatorAccountAction,
   saveNotificationPreferencesAction,
 } from "@/app/dashboard/actions";
+import { AsyncActionButton } from "@/components/pending-action-button";
 import { createAuthCallbackUrl } from "@/lib/auth-callback-url";
 import { useDashboardUnsavedChanges } from "@/components/dashboard/dashboard-shell";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
@@ -89,10 +90,9 @@ export function AccountBasicsForm({ email }: { email: string }) {
         {message && <p className="dashboard-message dashboard-message-success" role="status">{message}</p>}
         <div className="dashboard-form-actions">
           <span>We&apos;ll send confirmation instructions before the change takes effect.</span>
-          <button type="submit" className="button" disabled={isPending}>
-            {isPending ? <LoaderCircle className="spin" size={17} /> : null}
+          <AsyncActionButton type="submit" className="button" pending={isPending} pendingLabel="Sending confirmation...">
             Change email
-          </button>
+          </AsyncActionButton>
         </div>
       </form>
       <p className="dashboard-inline-note">
@@ -206,10 +206,9 @@ export function PasswordChangeForm({ email, providers }: { email: string; provid
           {message && <p className="dashboard-message dashboard-message-success" role="status">{message}</p>}
           <div className="dashboard-form-actions">
             <Link href="/forgot-password">Forgot your password?</Link>
-            <button type="submit" className="button" disabled={isPending}>
-              {isPending ? <LoaderCircle className="spin" size={17} /> : null}
+            <AsyncActionButton type="submit" className="button" pending={isPending} pendingLabel="Changing password...">
               Change password
-            </button>
+            </AsyncActionButton>
           </div>
         </form>
       ) : (
@@ -304,10 +303,15 @@ export function NotificationPreferencesForm({ profile }: { profile: CreatorProfi
       {message && <p className="dashboard-message dashboard-message-success" role="status">{message}</p>}
       <div className="dashboard-form-actions">
         <span>{isDirty ? "You have unsaved changes." : "Your preferences are up to date."}</span>
-        <button type="submit" className="button" disabled={isPending || !isDirty}>
-          {isPending ? <LoaderCircle className="spin" size={17} /> : null}
+        <AsyncActionButton
+          type="submit"
+          className="button"
+          disabled={!isDirty}
+          pending={isPending}
+          pendingLabel="Saving preferences..."
+        >
           Save preferences
-        </button>
+        </AsyncActionButton>
       </div>
     </form>
   );
@@ -391,10 +395,15 @@ export function AccountDeletionForm() {
             }}>
               Cancel
             </button>
-            <button type="submit" className="dashboard-danger-button" disabled={isPending || confirmation !== "DELETE"}>
-              {isPending ? <LoaderCircle className="spin" size={17} /> : null}
+            <AsyncActionButton
+              type="submit"
+              className="dashboard-danger-button"
+              disabled={confirmation !== "DELETE"}
+              pending={isPending}
+              pendingLabel="Deleting account..."
+            >
               Permanently delete account
-            </button>
+            </AsyncActionButton>
           </div>
         </form>
       )}

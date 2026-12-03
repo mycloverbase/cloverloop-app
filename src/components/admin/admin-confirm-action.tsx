@@ -2,8 +2,8 @@
 
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { LoaderCircle } from "lucide-react";
 import type { AdminManageResult } from "@/app/dashboard/admin/manage-actions";
+import { AsyncActionButton } from "@/components/pending-action-button";
 
 /**
  * A button that opens a confirmation dialog for an admin action. High-impact actions ask for a
@@ -102,10 +102,15 @@ export function AdminConfirmAction({
           {result && !result.ok ? <p className="dashboard-message dashboard-message-error" role="alert">{result.message}</p> : null}
           <div className="admin-confirm-actions">
             <button type="button" className="button button-secondary" onClick={() => setOpen(false)} disabled={pending}>Cancel</button>
-            <button type="submit" className={`button${danger ? " admin-danger-button" : ""}`} disabled={!ready || pending}>
-              {pending ? <LoaderCircle className="spin" size={16} aria-hidden="true" /> : null}
+            <AsyncActionButton
+              type="submit"
+              className={`button${danger ? " admin-danger-button" : ""}`}
+              disabled={!ready}
+              pending={pending}
+              pendingLabel={`${submitLabel}...`}
+            >
               {submitLabel}
-            </button>
+            </AsyncActionButton>
           </div>
         </form>
       </dialog>

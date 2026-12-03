@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowRight, LoaderCircle, MessageCircle, Pause, Play, Plus, Trash2 } from "lucide-react";
+import { PendingNavigationSubmitButton } from "@/components/pending-action-button";
 
 type Connection = {
   id: string;
@@ -361,7 +362,9 @@ export function InstagramAutomations({ oauthResult }: { oauthResult: string | nu
           </div>
           {configured ? (
             <form action="/api/instagram/connect">
-              <button className="button" type="submit"><MessageCircle size={17} /> Connect Instagram</button>
+              <PendingNavigationSubmitButton className="button" pendingLabel="Connecting Instagram...">
+                <MessageCircle size={17} aria-hidden="true" /> Connect Instagram
+              </PendingNavigationSubmitButton>
             </form>
           ) : (
             <span className="instagram-status-pill paused">Setup required</span>
@@ -383,7 +386,9 @@ export function InstagramAutomations({ oauthResult }: { oauthResult: string | nu
             <div className="instagram-account-actions">
               {connection.connection_status !== "connected" ? (
                 <form action="/api/instagram/connect">
-                  <button className="subtle-link-button" type="submit">Reconnect <ArrowRight size={15} /></button>
+                  <PendingNavigationSubmitButton className="subtle-link-button" pendingLabel="Reconnecting Instagram...">
+                    Reconnect <ArrowRight size={15} aria-hidden="true" />
+                  </PendingNavigationSubmitButton>
                 </form>
               ) : null}
               <button className="subtle-link-button" type="button" onClick={() => void disconnect(connection)}>Disconnect</button>

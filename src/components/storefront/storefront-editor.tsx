@@ -10,7 +10,6 @@ import {
   Copy,
   ExternalLink,
   GripVertical,
-  LoaderCircle,
   MessageCircle,
   Share2,
   Trash2,
@@ -30,6 +29,7 @@ import { PublicStorefront } from "@/components/storefront/public-storefront";
 import { SocialPlatformIcon } from "@/components/storefront/social-platform-icon";
 import { SocialLinksEditor } from "@/components/storefront/social-links-editor";
 import { useDashboardUnsavedChanges } from "@/components/dashboard/dashboard-shell";
+import { AsyncActionButton } from "@/components/pending-action-button";
 import {
   DEFAULT_STOREFRONT_CUSTOMIZATION,
   STOREFRONT_SECTIONS,
@@ -123,6 +123,8 @@ export function StorefrontEditor({ initialStorefront }: { initialStorefront: Sto
   const [feedback, setFeedback] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [busyAction, setBusyAction] = useState<"identity" | "save" | DialogAction>(null);
+  const busyRef = useRef(false);
   const [dialogAction, setDialogAction] = useState<DialogAction>(null);
   const [copied, setCopied] = useState(false);
   const [publishedStoreUrl, setPublishedStoreUrl] = useState<string | null>(null);
@@ -255,6 +257,7 @@ export function StorefrontEditor({ initialStorefront }: { initialStorefront: Sto
   }
 
   async function saveInitialStorefront() {
+    if (busyRef.current) return;
     setFeedback("");
     setError("");
     if (!draftRef.current.storeName.trim()) {
@@ -265,7 +268,9 @@ export function StorefrontEditor({ initialStorefront }: { initialStorefront: Sto
       setError("Choose a username with 3–30 letters, numbers, underscores or hyphens.");
       return;
     }
+    busyRef.current = true;
     setBusy(true);
+    setBusyAction("identity");
     try {
       const availability = await checkStorefrontUsernameAction(draftRef.current.username);
       if (!availability.ok) {
@@ -278,7 +283,9 @@ export function StorefrontEditor({ initialStorefront }: { initialStorefront: Sto
       console.error("Could not continue storefront identity setup.", checkError);
       setError("Username availability could not be checked. Please try again.");
     } finally {
+      busyRef.current = false;
       setBusy(false);
+      setBusyAction(null);
       if (dialogAction === "publish" && publishScrollPosition.current !== null) {
         setPublishActionCompleted((current) => current + 1);
       }
@@ -286,15 +293,29 @@ export function StorefrontEditor({ initialStorefront }: { initialStorefront: Sto
   }
 
   async function saveExplicitly() {
+    if (busyRef.current) return;
+    busyRef.current = true;
     setBusy(true);
+    setBusyAction("save");
     setFeedback("");
-    await saveDraft(true);
-    setBusy(false);
+    try {
+      await saveDraft(true);
+    } catch (saveError) {
+      console.error("Could not save storefront changes.", saveError);
+      setError("Your storefront could not be saved. Check your connection and try again.");
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+      setBusyAction(null);
+    }
   }
 
   async function handleConfirmedAction() {
-    if (!dialogAction) return;
+    if (!dialogAction || busyRef.current) return;
+    const action = dialogAction;
+    busyRef.current = true;
     setBusy(true);
+    setBusyAction(action);
     setError("");
     setFeedback("");
     if (dialogAction === "publish") {
@@ -340,7 +361,9 @@ export function StorefrontEditor({ initialStorefront }: { initialStorefront: Sto
       console.error("Could not complete the storefront action.", actionError);
       setError("The storefront action could not be completed. Please try again.");
     } finally {
+      busyRef.current = false;
       setBusy(false);
+      setBusyAction(null);
     }
   }
 
@@ -776,14 +799,27 @@ export function StorefrontEditor({ initialStorefront }: { initialStorefront: Sto
               <span>{isDirty ? "Unsaved changes" : storefrontId ? "Changes save automatically" : "Save your store identity to enable image uploads"}</span>
               <div>
                 {storefrontId ? (
-                  <button type="button" className="button button-secondary" onClick={() => void saveExplicitly()} disabled={busy || !isDirty}>
-                    {busy ? <LoaderCircle className="spin" size={16} /> : null} Save
-                  </button>
+                  <AsyncActionButton
+                    type="button"
+                    className="button button-secondary"
+                    onClick={() => void saveExplicitly()}
+                    disabled={busy || !isDirty}
+                    pending={busyAction === "save"}
+                    pendingLabel="Saving changes..."
+                  >
+                    Save
+                  </AsyncActionButton>
                 ) : (
-                  <button type="button" className="button" onClick={() => void saveInitialStorefront()} disabled={busy || !draft.storeName.trim()}>
-                    {busy ? <LoaderCircle className="spin" size={16} /> : null}
+                  <AsyncActionButton
+                    type="button"
+                    className="button"
+                    onClick={() => void saveInitialStorefront()}
+                    disabled={busy || !draft.storeName.trim()}
+                    pending={busyAction === "identity"}
+                    pendingLabel="Saving store identity..."
+                  >
                     Save store identity
-                  </button>
+                  </AsyncActionButton>
                 )}
                 {storefrontId ? (
                   <button
@@ -840,7 +876,7 @@ export function StorefrontEditor({ initialStorefront }: { initialStorefront: Sto
             {dialogAction === "publish" ? <code>{publicUrl}</code> : null}
             <div className="storefront-dialog-actions">
               <button type="button" className="button button-secondary" onClick={() => setDialogAction(null)} disabled={busy}>Cancel</button>
-              <button
+              <AsyncActionButton
                 type="button"
                 className={dialogAction === "delete" ? "button storefront-danger-button" : "button"}
                 onClick={() => {
@@ -848,11 +884,18 @@ export function StorefrontEditor({ initialStorefront }: { initialStorefront: Sto
                   void handleConfirmedAction();
                 }}
                 disabled={busy}
+                pending={busyAction === dialogAction}
+                pendingLabel={
+                  dialogAction === "publish"
+                    ? "Publishing storefront..."
+                    : dialogAction === "unpublish"
+                      ? "Unpublishing storefront..."
+                      : "Scheduling deletion..."
+                }
               >
-                {busy ? <LoaderCircle className="spin" size={16} /> : null}
                 {dialogAction === "publish" ? "Confirm and publish" :
                 dialogAction === "unpublish" ? "Unpublish storefront" : "Schedule deletion"}
-              </button>
+              </AsyncActionButton>
             </div>
           </section>
         </div>

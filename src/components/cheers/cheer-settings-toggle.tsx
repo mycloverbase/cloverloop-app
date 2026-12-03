@@ -1,9 +1,9 @@
 "use client";
 
-import { LoaderCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { setCheersEnabledAction } from "@/app/dashboard/gifts/actions";
+import { AsyncActionButton } from "@/components/pending-action-button";
 
 export function CheerSettingsToggle({ enabled }: { enabled: boolean }) {
   const router = useRouter();
@@ -26,18 +26,18 @@ export function CheerSettingsToggle({ enabled }: { enabled: boolean }) {
 
   return (
     <div className="gifts-toggle">
-      <button
+      <AsyncActionButton
         type="button"
         role="switch"
         aria-checked={enabled}
         className={`gifts-switch${enabled ? " is-on" : ""}`}
         onClick={() => void toggle()}
-        disabled={busy}
+        pending={busy}
+        pendingLabel="Saving storefront setting..."
       >
         <span aria-hidden="true" />
-        {busy ? <LoaderCircle className="spin" size={14} aria-hidden="true" /> : null}
         {enabled ? "Shown on your storefront" : "Hidden from your storefront"}
-      </button>
+      </AsyncActionButton>
       {message ? <p className="dashboard-message" role="status" aria-live="polite">{message}</p> : null}
     </div>
   );

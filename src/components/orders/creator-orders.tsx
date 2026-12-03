@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, ReceiptText, Search } from "lucide-react";
+import { PendingNavigationSubmitButton } from "@/components/pending-action-button";
 import {
   ORDER_PAGE_SIZE,
   orderFiltersQuery,
@@ -98,7 +99,7 @@ export function CreatorOrders({
           <input type="date" name="to" defaultValue={filters.to ?? ""} />
         </label>
         <div className="order-filter-actions">
-          <button type="submit" className="button">Apply</button>
+          <PendingNavigationSubmitButton className="button" pendingLabel="Applying filters...">Apply</PendingNavigationSubmitButton>
           {filtered ? <Link className="button button-secondary" href="/dashboard/orders">Clear</Link> : null}
         </div>
       </form>

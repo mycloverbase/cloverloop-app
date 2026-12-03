@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState, useTransition, type ChangeEvent, type For
 import { LoaderCircle, Trash2, Upload, UserRound, X } from "lucide-react";
 import { saveCreatorAvatarAction, saveCreatorProfileAction } from "@/app/dashboard/actions";
 import { useDashboardUnsavedChanges } from "@/components/dashboard/dashboard-shell";
+import { AsyncActionButton } from "@/components/pending-action-button";
 import { SocialLinksEditor } from "@/components/storefront/social-links-editor";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import type { CreatorProfile } from "@/lib/account/types";
@@ -220,10 +221,15 @@ export function ProfileEditor({
         {feedback && <p className="dashboard-message dashboard-message-success" role="status">{feedback}</p>}
         <div className="dashboard-form-actions">
           <span>{isDirty ? "You have unsaved changes." : "Your profile is up to date."}</span>
-          <button type="submit" className="button" disabled={isPending || !isDirty}>
-            {isPending ? <LoaderCircle className="spin" size={17} /> : null}
+          <AsyncActionButton
+            type="submit"
+            className="button"
+            disabled={!isDirty}
+            pending={isPending}
+            pendingLabel="Saving profile..."
+          >
             Save profile
-          </button>
+          </AsyncActionButton>
         </div>
       </form>
     </div>

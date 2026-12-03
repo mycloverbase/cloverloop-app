@@ -3,6 +3,7 @@
 import { useRef, useState, useTransition } from "react";
 import { CheckCircle2, Clock, MessageCircle, Send, Sparkles } from "lucide-react";
 import { joinAutoDmWaitlistAction } from "@/app/dashboard/auto-dm/actions";
+import { AsyncActionButton } from "@/components/pending-action-button";
 import { AUTO_DM_USE_CASE_MAX, type AutoDmWaitlistEntry } from "@/lib/auto-dm";
 import "./auto-dm.css";
 
@@ -140,9 +141,9 @@ export function AutoDm({
           </label>
           {error && !error.field ? <p className="dashboard-message dashboard-message-error" role="alert">{error.message}</p> : null}
           <div className="auto-dm-actions">
-            <button type="submit" className="button" disabled={pending}>
-              {pending ? "Joining…" : "Join the Waitlist"}
-            </button>
+            <AsyncActionButton type="submit" className="button" pending={pending} pendingLabel="Joining the waitlist...">
+              Join the Waitlist
+            </AsyncActionButton>
             <button type="button" className="button button-secondary" onClick={() => setFormOpen(false)} disabled={pending}>Cancel</button>
           </div>
         </form>

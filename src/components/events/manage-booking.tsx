@@ -3,6 +3,7 @@
 import { CalendarDays, LoaderCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 import { SlotPicker } from "@/components/events/slot-picker";
+import { AsyncActionButton } from "@/components/pending-action-button";
 import { formatInZone, timezoneLabel } from "@/lib/events/time";
 import "./events-public.css";
 
@@ -148,9 +149,15 @@ export function ManageBooking() {
             <span>Reason <em>Optional</em></span>
             <input value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)} />
           </label>
-          <button type="button" className="events-pay is-danger" disabled={busy} onClick={() => void call("cancel", { reason })}>
-            {busy ? <LoaderCircle className="spin" size={16} aria-hidden="true" /> : null} Yes, cancel my booking
-          </button>
+          <AsyncActionButton
+            type="button"
+            className="events-pay is-danger"
+            pending={busy}
+            pendingLabel="Cancelling your booking..."
+            onClick={() => void call("cancel", { reason })}
+          >
+            Yes, cancel my booking
+          </AsyncActionButton>
         </div>
       ) : null}
       {mode === "reschedule" && booking.service_id ? (

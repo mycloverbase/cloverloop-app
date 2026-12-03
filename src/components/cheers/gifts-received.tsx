@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Gift, Lock } from "lucide-react";
 import { CheerSettingsToggle } from "@/components/cheers/cheer-settings-toggle";
+import { PendingNavigationSubmitButton } from "@/components/pending-action-button";
 import {
   GIFTS_PAGE_SIZE,
   giftFiltersQuery,
@@ -116,7 +117,7 @@ export function GiftsReceived({
           <input type="date" name="to" defaultValue={filters.to ?? ""} />
         </label>
         <div className="order-filter-actions">
-          <button type="submit" className="button">Apply</button>
+          <PendingNavigationSubmitButton className="button" pendingLabel="Applying filters...">Apply</PendingNavigationSubmitButton>
           {filtered ? <Link className="button button-secondary" href="/dashboard/gifts">Clear</Link> : null}
         </div>
       </form>

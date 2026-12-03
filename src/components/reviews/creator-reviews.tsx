@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowUpRight, Flag, MessageSquareQuote, ShieldCheck, Star } from "lucide-react";
 import { StarRating } from "@/components/reviews/star-rating";
+import { PendingSubmitButton } from "@/components/pending-action-button";
 import { reportReviewAction } from "@/app/dashboard/reviews/actions";
 import "./reviews.css";
 
@@ -154,7 +155,9 @@ export function CreatorReviews({ reviews, notice }: { reviews: CreatorReview[]; 
                         <span>Details <em>Optional</em></span>
                         <textarea name="details" maxLength={1000} rows={3} />
                       </label>
-                      <button type="submit" className="button button-secondary">Send report to CloverLoop</button>
+                      <PendingSubmitButton className="button button-secondary" pendingLabel="Sending report...">
+                        Send report to CloverLoop
+                      </PendingSubmitButton>
                     </form>
                   </details>
                 ) : null}

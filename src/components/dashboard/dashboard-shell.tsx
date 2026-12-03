@@ -33,6 +33,7 @@ import {
   type ReactNode,
 } from "react";
 import { logoutAction } from "@/app/dashboard/actions";
+import { PendingSubmitButton } from "@/components/pending-action-button";
 
 type DashboardShellProps = {
   creatorName: string;
@@ -159,7 +160,9 @@ export function DashboardShell({ creatorName, email, avatarUrl, isAdmin, childre
                   event.preventDefault();
                 }
               }}>
-                <button type="submit"><LogOut size={16} /> Log out</button>
+                <PendingSubmitButton className="dashboard-logout-button" pendingLabel="Logging out...">
+                  <LogOut size={16} aria-hidden="true" /> Log out
+                </PendingSubmitButton>
               </form>
             </div>
           </details>

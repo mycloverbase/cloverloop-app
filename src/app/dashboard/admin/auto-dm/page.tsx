@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Search } from "lucide-react";
 import { AdminBackLink, AdminPagination } from "@/components/admin/admin-list-ui";
+import { PendingNavigationSubmitButton } from "@/components/pending-action-button";
 import { WaitlistStatusSelect } from "@/components/admin/waitlist-status-select";
 import { requireAdminContext } from "@/lib/admin/server";
 import {
@@ -68,7 +69,7 @@ export default async function AdminAutoDmWaitlistPage({
           </select>
         </label>
         <div className="order-filter-actions">
-          <button type="submit" className="button">Apply</button>
+          <PendingNavigationSubmitButton className="button" pendingLabel="Applying filters...">Apply</PendingNavigationSubmitButton>
           {filtered ? <Link className="button button-secondary" href="/dashboard/admin/auto-dm">Clear</Link> : null}
         </div>
       </form>
