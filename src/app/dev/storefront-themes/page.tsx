@@ -5,6 +5,7 @@ import sharp from "sharp";
 import { PublicStorefront, type StorefrontView } from "@/components/storefront/public-storefront";
 import { ProductDetailView } from "@/components/storefront/product-detail-view";
 import { DEFAULT_STOREFRONT_CUSTOMIZATION, type StorefrontTheme } from "@/lib/storefront/types";
+import type { ProductMedia } from "@/lib/storefront/product-media";
 import { BookingCheckout } from "@/components/events/booking-checkout";
 import { EventPageLayout } from "@/components/events/event-page";
 
@@ -52,7 +53,7 @@ const products = [
     description: "Forty textured brushes for Procreate and Photoshop, made from real ink and wash scans.",
     isFree: false, pricePaise: 34900, compareAtPricePaise: 49900, coverImageUrl: "/images/resources/digital-products.webp",
   },
-].map((product) => ({ ...product, productType: "digital" as const }));
+].map((product) => ({ ...product, productType: "digital" as const, media: [] }));
 
 async function sampleAvatar() {
   const source = await readFile(path.join(process.cwd(), "public/images/home/creator-community.webp"));
@@ -70,7 +71,22 @@ export default async function StorefrontThemePreviewPage({
   const theme = (["minimal", "editorial", "bold"].includes(query.theme ?? "") ? query.theme : "minimal") as StorefrontTheme;
   const palette = palettes[(query.palette ?? "default") as keyof typeof palettes] ?? palettes.default;
   const withAvatar = query.avatar !== "none";
-  const productList = query.products === "none" ? [] : products;
+  const galleryPreviewMedia: ProductMedia[] = [
+    { type: "image", path: "gallery-preview-1.webp", url: "/images/resources/how-to-write-an-ebook.webp", position: 1 },
+    { type: "image", path: "gallery-preview-2.webp", url: "/images/resources/how-to-sell-presets.webp", position: 2 },
+    {
+      type: "video",
+      provider: "youtube",
+      videoId: "M7lc1UVf-VE",
+      originalUrl: "https://www.youtube.com/watch?v=M7lc1UVf-VE",
+      position: 3,
+    },
+  ];
+  const productList = query.products === "none"
+    ? []
+    : products.map((product, index) => index === 0 && query.gallery === "1"
+      ? { ...product, media: galleryPreviewMedia }
+      : product);
   // Sample data only: the cart drawer still calls /api/cart/validate, so screenshots mock that route.
   const sampleEvents = query.events === "1" ? {
     events: [

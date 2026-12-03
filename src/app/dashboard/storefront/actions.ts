@@ -326,9 +326,9 @@ export async function uploadStorefrontImageAction(formData: FormData): Promise<S
     ) {
       return { ok: false, message: "The image format or dimensions are not supported." };
     }
-    const aspectRatio = kind === "banner" ? 3 : kind === "product" ? 4 / 3 : 1;
+    const aspectRatio = kind === "banner" ? 3 : 1;
     const outputSize = kind === "banner" ? { width: 1800, height: 600 } :
-      kind === "product" ? { width: 960, height: 720 } : { width: 512, height: 512 };
+      kind === "product" ? { width: 960, height: 960 } : { width: 512, height: 512 };
     if (Math.abs(metadata.width / metadata.height - aspectRatio) > 0.005) {
       return { ok: false, message: "The cropped image has an unsupported aspect ratio. Reopen the cropper and try again." };
     }

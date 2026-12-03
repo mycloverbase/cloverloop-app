@@ -10,6 +10,7 @@ import {
 import { AddToCartButton } from "@/components/cart/add-to-cart-button";
 import { StorefrontCart } from "@/components/cart/storefront-cart";
 import { StorefrontBundleBanner } from "@/components/storefront/storefront-bundle-banner";
+import { ProductMediaGallery } from "@/components/storefront/product-media-gallery";
 import { discountPercent, formatInr } from "@/lib/cart/cart";
 import "@/components/cart/cart.css";
 import { ProductRatingBadge, ProductReviews, type ProductReviewData } from "@/components/reviews/product-reviews";
@@ -95,21 +96,11 @@ export function ProductDetailView({
           </Link>
           <div className="product-detail-grid">
             <div className="product-detail-main">
-              <div className="product-detail-cover">
-                {product.coverImageUrl ? (
-                  <Image
-                    src={product.coverImageUrl}
-                    alt={`${product.name} cover`}
-                    fill
-                    priority
-                    sizes="(max-width: 760px) 100vw, 58vw"
-                  />
-                ) : (
-                  <div className="product-detail-cover-placeholder" aria-hidden="true">
-                    <span>{product.name.slice(0, 1).toUpperCase()}</span>
-                  </div>
-                )}
-              </div>
+              <ProductMediaGallery
+                media={product.media}
+                coverImageUrl={product.coverImageUrl}
+                productName={product.name}
+              />
               <div className="product-detail-title-row">
                 <div>
                   {product.category ? <span className="storefront-product-category">{product.category}</span> : null}

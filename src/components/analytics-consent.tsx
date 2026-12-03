@@ -21,6 +21,7 @@ function getTrackedLinkEvent(event: string | undefined): AnalyticsEvent | null {
     case "login_click":
     case "founding_creator_click":
     case "resource_cta_click":
+    case "marketplace_product_click":
       return event;
     default:
       return null;

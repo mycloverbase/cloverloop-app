@@ -381,7 +381,7 @@ main.storefront-shell .product-detail-price-block .product-detail-price {
 .storefront-cart-thumb {
   display: grid;
   width: 64px;
-  height: 48px;
+  height: 64px;
   overflow: hidden;
   place-items: center;
   border-radius: 8px;

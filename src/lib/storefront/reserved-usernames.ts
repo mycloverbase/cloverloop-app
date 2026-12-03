@@ -29,6 +29,7 @@ const reservedStorefrontUsernames = new Set([
   "images",
   "login",
   "logout",
+  "marketplace",
   "opengraph-image",
   "partner-program",
   "payment-gateways",

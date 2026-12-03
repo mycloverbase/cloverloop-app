@@ -1,3 +1,5 @@
+import type { ProductMedia } from "@/lib/storefront/product-media";
+
 export type StorefrontTheme = "minimal" | "editorial" | "bold";
 export type StorefrontSection = "about" | "products" | "social" | "contact";
 export type StorefrontImageKind = "profile" | "banner" | "product";
@@ -30,6 +32,7 @@ export type StorefrontProductDisplay = {
   /** Original price shown struck through; only set when it is higher than pricePaise. */
   compareAtPricePaise?: number | null;
   coverImageUrl: string | null;
+  media: ProductMedia[];
 };
 
 export type PublishedStorefrontProduct = StorefrontProductDisplay & {

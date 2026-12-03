@@ -22,6 +22,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const routes = [
     ...helpRoutes,
     "/",
+    "/marketplace",
     ...featurePages.map((page) => `/${page.slug}`),
     "/pricing",
     "/courses",
@@ -43,7 +44,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority:
       route === "/"
         ? 1
-        : route === "/resources" || route === "/compare"
+        : route === "/resources" || route === "/compare" || route === "/marketplace"
           ? 0.8
           : route.startsWith("/compare/")
             ? 0.75

@@ -104,8 +104,45 @@ describe("published storefront product lookup", () => {
       fileName: "guide.pdf",
       fileSize: 2048,
       fileMimeType: "application/pdf",
+      media: [],
+      coverImageUrl: "https://storage.example.test/storefront-assets/creator/cover.webp",
     });
     expect(productSelections[productSelections.length - 1]).not.toContain("file_path");
+  });
+
+  it("parses the public gallery while preserving existing cover URLs", async () => {
+    const imagePath = "8d04aeab-e1d0-41bd-a192-b435b17f3b3e.webp";
+    const media = [
+      { type: "image", path: imagePath, position: 1 },
+      {
+        type: "video",
+        provider: "youtube",
+        video_id: "abcdefghijk",
+        original_url: "https://www.youtube.com/watch?v=abcdefghijk",
+        position: 2,
+      },
+    ];
+    const { client } = makeSupabase({ product: { ...productRow, media } });
+    const result = await getPublishedStorefrontProduct(client as never, "test-creator", productId);
+
+    expect(result?.product.media).toEqual([
+      {
+        type: "image",
+        path: imagePath,
+        url: `https://storage.example.test/storefront-assets/${imagePath}`,
+        position: 1,
+      },
+      {
+        type: "video",
+        provider: "youtube",
+        videoId: "abcdefghijk",
+        originalUrl: "https://www.youtube.com/watch?v=abcdefghijk",
+        position: 2,
+      },
+    ]);
+    expect(result?.product.coverImageUrl).toBe(
+      "https://storage.example.test/storefront-assets/creator/cover.webp",
+    );
   });
 
   it("does not return unpublished products or products from unpublished stores", async () => {

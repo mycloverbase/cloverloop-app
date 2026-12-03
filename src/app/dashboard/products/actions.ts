@@ -5,6 +5,7 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { creatorAgreementIsAccepted } from "@/lib/account/creator-agreement-consent";
 import { validateProductFileMetadata } from "@/lib/storefront/product-files";
+import { parseProductVideoUrl } from "@/lib/storefront/product-media";
 
 export type ProductActionResult =
   | { ok: true; message: string; productId?: string; uploadPath?: string }
@@ -123,6 +124,12 @@ function productErrorMessage(error: { code?: string; message?: string }): string
   }
   if (message.includes("Unsupported product file")) {
     return "Choose a supported file format and file name.";
+  }
+  if (message.includes("Invalid product media")) {
+    return "Product media is invalid. Add up to 4 images and one supported video URL.";
+  }
+  if (message.includes("Invalid product image")) {
+    return "One of these images does not belong to your storefront. Refresh and upload it again.";
   }
   if (message.includes("deletion_pending") || message.includes("Storefront not found")) {
     return "This storefront is scheduled for deletion and can no longer be changed.";
@@ -316,6 +323,58 @@ export async function saveProductAction(productId: string, input: unknown): Prom
   await revalidateStorefront(auth.supabase, paths.storefrontId);
   revalidatePath("/dashboard/products");
   return { ok: true, message: "Product saved." };
+}
+
+export async function saveProductMediaAction(
+  productId: string,
+  input: unknown,
+): Promise<ProductActionResult> {
+  if (!isUuid(productId)) return { ok: false, message: "Choose a valid product before saving media." };
+  if (typeof input !== "object" || input === null || Array.isArray(input)) {
+    return { ok: false, message: "Product media is invalid." };
+  }
+  const mediaInput = input as Record<string, unknown>;
+  if (
+    !Array.isArray(mediaInput.imagePaths) ||
+    mediaInput.imagePaths.length > 4 ||
+    !mediaInput.imagePaths.every((path) =>
+      typeof path === "string" &&
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.webp$/i.test(path),
+    ) ||
+    new Set(mediaInput.imagePaths).size !== mediaInput.imagePaths.length ||
+    typeof mediaInput.videoUrl !== "string"
+  ) {
+    return { ok: false, message: "Product media is invalid. Add up to 4 images." };
+  }
+  const videoUrl = mediaInput.videoUrl.trim();
+  const parsedVideo = videoUrl ? parseProductVideoUrl(videoUrl) : null;
+  if (parsedVideo && !parsedVideo.ok) return { ok: false, message: parsedVideo.message };
+  const imagePaths = mediaInput.imagePaths as string[];
+  const requestedMedia = [
+    ...imagePaths.map((path, index) => ({ type: "image", path, position: index + 1 })),
+    ...(parsedVideo?.ok
+      ? [{
+          type: "video",
+          provider: parsedVideo.value.provider,
+          video_id: parsedVideo.value.videoId,
+          original_url: parsedVideo.value.originalUrl,
+          position: imagePaths.length + 1,
+        }]
+      : []),
+  ];
+
+  const auth = await getProductAuth();
+  if (!auth.ok) return auth.result;
+  const paths = await getProductStoragePaths(auth.supabase, productId, auth.userId);
+  if (!paths.ok) return { ok: false, message: paths.message };
+  const { error } = await auth.supabase.rpc("save_storefront_product_media", {
+    requested_product_id: productId,
+    requested_media: requestedMedia,
+  });
+  if (error) return { ok: false, message: productErrorMessage(error) };
+  await revalidateStorefront(auth.supabase, paths.storefrontId);
+  revalidatePath("/dashboard/products");
+  return { ok: true, message: "Product media saved." };
 }
 
 export async function deleteProductAction(productId: string): Promise<ProductActionResult> {

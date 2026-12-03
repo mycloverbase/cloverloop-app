@@ -58,6 +58,7 @@ export function SiteHeader() {
             </div>
           </details>
           <Link href="/pricing">Pricing</Link>
+          <Link href="/marketplace">Marketplace</Link>
           <Link href="/resources">Resources</Link>
           <Link href="/about">About</Link>
         </nav>
@@ -89,6 +90,7 @@ export function SiteHeader() {
             <Link href="/sell-digital-downloads">Digital Products</Link>
             <Link href="/courses">Courses</Link>
             <Link href="/pricing">Pricing</Link>
+            <Link href="/marketplace">Marketplace</Link>
             <Link href="/resources">Resources</Link>
             <Link href="/about">About</Link>
             {isAuthenticated ? (

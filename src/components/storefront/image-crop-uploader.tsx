@@ -24,19 +24,19 @@ const imageLimits: Record<StorefrontImageKind, number> = {
 const cropRatios: Record<StorefrontImageKind, number> = {
   profile: 1,
   banner: 3,
-  product: 4 / 3,
+  product: 1,
 };
 
 const outputSizes: Record<StorefrontImageKind, { width: number; height: number }> = {
   profile: { width: 512, height: 512 },
   banner: { width: 1800, height: 600 },
-  product: { width: 960, height: 720 },
+  product: { width: 960, height: 960 },
 };
 
 const labels: Record<StorefrontImageKind, string> = {
   profile: "Profile image",
   banner: "Banner image",
-  product: "Cover image",
+  product: "Product image",
 };
 
 type CropRect = { x: number; y: number; width: number; height: number };
@@ -112,7 +112,9 @@ export function ImageCropUploader({
   onUploaded,
   onRemove,
   onError,
+  onBusyChange,
   autoSave = false,
+  disabled = false,
 }: {
   kind: StorefrontImageKind;
   storefrontId: string | null;
@@ -120,7 +122,9 @@ export function ImageCropUploader({
   onUploaded: (path: string, url: string) => void;
   onRemove?: () => void;
   onError?: (message: string) => void;
+  onBusyChange?: (busy: boolean) => void;
   autoSave?: boolean;
+  disabled?: boolean;
 }) {
   const fileInputId = useId();
   const stageRef = useRef<HTMLDivElement>(null);
@@ -140,6 +144,7 @@ export function ImageCropUploader({
   const outputSize = outputSizes[kind];
   const limitInMb = kind === "profile" ? 5 : 10;
   const isBusy = isProcessing || isPending;
+  const isDisabled = disabled || isBusy;
   const imageScale = loadedImage && stageSize.width && stageSize.height
     ? Math.max(
       stageSize.width / loadedImage.naturalWidth,
@@ -180,14 +185,14 @@ export function ImageCropUploader({
     : null;
 
   const cancelCrop = useCallback(() => {
-    if (isBusy) return;
+    if (isDisabled) return;
     setSelectedFile(null);
     setSelectedUrl(null);
     setLoadedImage(null);
     setCrop(null);
     setError("");
     onError?.("");
-  }, [isBusy, onError]);
+  }, [isDisabled, onError]);
 
   useEffect(() => {
     if (!selectedUrl) return;
@@ -276,6 +281,7 @@ export function ImageCropUploader({
     mode: DragState["mode"],
     handle?: CropHandle,
   ) {
+    if (isDisabled) return;
     if (!activeCrop || !stageRef.current || !displayedImage || !selectedCrop) return;
     event.preventDefault();
     event.stopPropagation();
@@ -350,6 +356,7 @@ export function ImageCropUploader({
     onError?.("");
     setMessage("");
     setIsProcessing(true);
+    onBusyChange?.(true);
     try {
       const rendered = drawCrop(
         previewCanvasRef.current,
@@ -371,6 +378,7 @@ export function ImageCropUploader({
       if (blob.size > imageLimits[kind]) {
         setError(`The cropped image is too large to upload. Choose a smaller source image (maximum ${limitInMb} MB).`);
         setIsProcessing(false);
+        onBusyChange?.(false);
         return;
       }
 
@@ -408,6 +416,7 @@ export function ImageCropUploader({
           onError?.(message);
         } finally {
           setIsProcessing(false);
+          onBusyChange?.(false);
         }
       });
     } catch (cropError) {
@@ -416,6 +425,7 @@ export function ImageCropUploader({
       setError(message);
       onError?.(message);
       setIsProcessing(false);
+      onBusyChange?.(false);
     }
   }
 
@@ -441,23 +451,29 @@ export function ImageCropUploader({
         ) : (
           <span className="storefront-image-empty">
             {kind === "product" ? <ImagePlus size={27} aria-hidden="true" /> : null}
-            {kind === "product" ? "Upload cover image" : kind === "profile" ? "Add a profile image" : "Add a banner image"}
+            {kind === "product" ? "Upload product image" : kind === "profile" ? "Add a profile image" : "Add a banner image"}
           </span>
         )}
       </div>
       <label className="storefront-file-picker" htmlFor={fileInputId}>
         <Upload size={16} aria-hidden="true" />
-        {imageUrl ? "Change image" : kind === "product" ? "Upload cover image" : "Choose image"}
+        {imageUrl ? "Change image" : kind === "product" ? "Upload product image" : "Choose image"}
       </label>
       <input
         id={fileInputId}
         type="file"
         accept="image/jpeg,image/png,image/webp"
         onChange={chooseFile}
-        disabled={isBusy}
+        disabled={isDisabled}
         aria-describedby={`${fileInputId}-help`}
       />
       <small id={`${fileInputId}-help`}>JPG, PNG or WebP. Maximum {limitInMb} MB.</small>
+      {isBusy ? (
+        <div className="storefront-image-upload-progress" role="status" aria-live="polite">
+          <span>Processing and uploading image…</span>
+          <progress aria-label="Uploading image" />
+        </div>
+      ) : null}
 
       {selectedFile ? (
         <div className="storefront-crop-backdrop">
@@ -476,7 +492,7 @@ export function ImageCropUploader({
                 type="button"
                 className="storefront-crop-close"
                 onClick={cancelCrop}
-                disabled={isBusy}
+                disabled={isDisabled}
                 aria-label="Cancel image crop"
               >
                 <X size={20} aria-hidden="true" />
@@ -492,7 +508,7 @@ export function ImageCropUploader({
                   onPointerMove={moveDrag}
                   onPointerUp={() => { dragRef.current = null; }}
                   onPointerCancel={() => { dragRef.current = null; }}
-                  style={{ aspectRatio: kind === "banner" ? "3 / 2" : "4 / 3" }}
+                  style={{ aspectRatio: kind === "banner" ? "3 / 2" : "1 / 1" }}
                   aria-label="Image crop area"
                 >
                   {displayedImage ? (
@@ -560,14 +576,14 @@ export function ImageCropUploader({
             <footer className="storefront-crop-actions">
               {!storefrontId ? <small>Save your store name and username before uploading images.</small> : <span />}
               <div>
-                <button type="button" className="dashboard-small-button" onClick={cancelCrop} disabled={isBusy}>
+                <button type="button" className="dashboard-small-button" onClick={cancelCrop}                 disabled={isDisabled}>
                   Cancel
                 </button>
                 <button
                   type="button"
                   className="dashboard-small-button storefront-crop-save"
                   onClick={() => void uploadImage()}
-                  disabled={isBusy || !loadedImage || !activeCrop || !storefrontId}
+                  disabled={isDisabled || !loadedImage || !activeCrop || !storefrontId}
                 >
                   {isBusy ? <LoaderCircle className="spin" size={16} /> : <Upload size={16} aria-hidden="true" />}
                   {isBusy ? "Saving image…" : "Save & upload"}
@@ -579,7 +595,7 @@ export function ImageCropUploader({
       ) : null}
 
       {onRemove && imageUrl ? (
-        <button type="button" className="dashboard-small-button storefront-remove-image" onClick={removeImage} disabled={isBusy}>
+        <button type="button" className="dashboard-small-button storefront-remove-image" onClick={removeImage} disabled={isDisabled}>
           <Trash2 size={15} aria-hidden="true" /> Remove image
         </button>
       ) : null}

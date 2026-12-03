@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   AlertCircle,
+  ArrowDown,
+  ArrowUp,
   BookOpen,
   CalendarClock,
   Check,
@@ -20,6 +22,7 @@ import {
   Plus,
   Power,
   Trash2,
+  Video,
   X,
 } from "lucide-react";
 import {
@@ -27,6 +30,7 @@ import {
   deleteProductAction,
   prepareProductFileUploadAction,
   saveProductAction,
+  saveProductMediaAction,
   setProductCompareAtPriceAction,
 } from "@/app/dashboard/products/actions";
 import { discountPercent } from "@/lib/cart/cart";
@@ -38,6 +42,7 @@ import {
 } from "@/lib/storefront/product-files";
 import { PRODUCT_CATEGORIES, PRODUCT_SUBCATEGORIES } from "@/lib/storefront/product-categories";
 import { uploadProductFile } from "@/lib/storefront/product-upload";
+import { parseProductVideoUrl, type ProductImageMedia, type ProductMedia } from "@/lib/storefront/product-media";
 import type { CreatorStorefrontProduct, StorefrontSubcategoryOption } from "@/lib/storefront/types";
 
 type ProductForm = {
@@ -49,6 +54,8 @@ type ProductForm = {
   isCustomSubcategory: boolean;
   coverImagePath: string | null;
   coverImageUrl: string | null;
+  images: ProductImageMedia[];
+  videoUrl: string;
   isFree: boolean;
   productType: ProductTypeOption;
   price: string;
@@ -107,6 +114,8 @@ function blankForm(): ProductForm {
     isCustomSubcategory: false,
     coverImagePath: null,
     coverImageUrl: null,
+    images: [],
+    videoUrl: "",
     isFree: false,
     productType: "digital",
     price: "",
@@ -124,6 +133,13 @@ function blankForm(): ProductForm {
 }
 
 function formFromProduct(product: CreatorStorefrontProduct): ProductForm {
+  const images = product.media.filter((item): item is ProductImageMedia => item.type === "image");
+  const video = product.media.find((item) => item.type === "video");
+  const formImages = images.length
+    ? images
+    : product.coverImagePath && product.coverImageUrl
+      ? [{ type: "image" as const, path: product.coverImagePath, url: product.coverImageUrl, position: 1 }]
+      : [];
   return {
     ...blankForm(),
     id: product.id,
@@ -133,6 +149,8 @@ function formFromProduct(product: CreatorStorefrontProduct): ProductForm {
     subcategory: product.subcategory ?? "",
     coverImagePath: product.coverImagePath,
     coverImageUrl: product.coverImageUrl,
+    images: formImages,
+    videoUrl: video?.originalUrl ?? "",
     isFree: product.isFree,
     productType: "digital",
     price: product.isFree ? "" : (product.pricePaise / 100).toFixed(2),
@@ -238,6 +256,7 @@ export function ProductManager({
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<ProductField, string>>>({});
   const [feedback, setFeedback] = useState("");
   const [busy, setBusy] = useState(false);
+  const [mediaUploadBusy, setMediaUploadBusy] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const formErrorRef = useRef<HTMLDivElement>(null);
   const productFormRef = useRef<HTMLFormElement>(null);
@@ -267,6 +286,7 @@ export function ProductManager({
     (subcategoryFilter === "all" || product.subcategory === subcategoryFilter) &&
     `${product.name} ${product.description}`.toLowerCase().includes(productSearch.trim().toLowerCase()),
   );
+  const videoPreview = form?.videoUrl.trim() ? parseProductVideoUrl(form.videoUrl) : null;
 
   useEffect(() => {
     if (!form || !formScrollTarget.current) return;
@@ -348,6 +368,10 @@ export function ProductManager({
   async function saveForm(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!form) return;
+    if (mediaUploadBusy) {
+      rejectForm("Wait for product image uploads to finish before saving.");
+      return;
+    }
     if (!storefrontId) {
       rejectForm("Create and save your storefront before adding products.");
       return;
@@ -386,6 +410,13 @@ export function ProductManager({
       rejectForm("The original price must be higher than the selling price, or left empty.", "compareAtPrice");
       return;
     }
+    if (form.videoUrl.trim()) {
+      const video = parseProductVideoUrl(form.videoUrl);
+      if (!video.ok) {
+        rejectForm(video.message);
+        return;
+      }
+    }
     if (
       ((form.isFree && !form.countedAsFree && freeProductLimit !== null && freeListingCount >= freeProductLimit) ||
         (!form.isFree && !form.countedAsPaid && paidProductLimit !== null && paidListingCount >= paidProductLimit))
@@ -420,7 +451,7 @@ export function ProductManager({
         subcategory: form.subcategory.trim(),
         isFree: form.isFree,
         pricePaise: pricePaise ?? 0,
-        coverImagePath: form.coverImagePath,
+        coverImagePath: form.images[0]?.path ?? null,
         isActive: form.isActive,
       };
       let productId = form.id;
@@ -454,10 +485,26 @@ export function ProductManager({
         rejectForm(result.message);
         return;
       }
+      const mediaResult = await saveProductMediaAction(productId, {
+        imagePaths: form.images.map((image) => image.path),
+        videoUrl: form.videoUrl,
+      });
+      if (!mediaResult.ok) {
+        rejectForm(mediaResult.message);
+        return;
+      }
       const compareAtResult = await setProductCompareAtPriceAction(productId, compareAtPricePaise);
       if (!compareAtResult.ok) {
         rejectForm(compareAtResult.message, "compareAtPrice");
         return;
+      }
+      const savedMedia: ProductMedia[] = form.images.map((image, index) => ({
+        ...image,
+        position: index + 1,
+      }));
+      if (form.videoUrl.trim()) {
+        const video = parseProductVideoUrl(form.videoUrl);
+        if (video.ok) savedMedia.push({ ...video.value, position: savedMedia.length + 1 });
       }
       const now = new Date().toISOString();
       const saved: CreatorStorefrontProduct = {
@@ -471,8 +518,9 @@ export function ProductManager({
         isFree: input.isFree,
         pricePaise: input.pricePaise,
         compareAtPricePaise,
-        coverImagePath: form.coverImagePath,
-        coverImageUrl: form.coverImageUrl,
+        coverImagePath: input.coverImagePath,
+        coverImageUrl: form.images[0]?.url ?? null,
+        media: savedMedia,
         isActive: input.isActive,
         fileName: form.file ? fileMetadata?.ok ? fileMetadata.value.fileName : form.file.name : form.fileName,
         fileSize: form.file ? form.file.size : form.fileSize,
@@ -562,6 +610,49 @@ export function ProductManager({
     router.refresh();
   }
 
+  function updateProductImage(slot: number, path: string, url: string) {
+    if (!form) return;
+    const images = [...form.images];
+    if (images[slot]) {
+      images[slot] = { type: "image", path, url, position: slot + 1 };
+    } else if (images.length < 4) {
+      images.push({ type: "image", path, url, position: images.length + 1 });
+    } else {
+      setFormError("A product can have up to 4 images.");
+      return;
+    }
+    patchForm({
+      images,
+      coverImagePath: images[0]?.path ?? null,
+      coverImageUrl: images[0]?.url ?? null,
+    });
+  }
+
+  function removeProductImage(index: number) {
+    if (!form) return;
+    const images = form.images.filter((_, imageIndex) => imageIndex !== index)
+      .map((image, position) => ({ ...image, position: position + 1 }));
+    patchForm({
+      images,
+      coverImagePath: images[0]?.path ?? null,
+      coverImageUrl: images[0]?.url ?? null,
+    });
+  }
+
+  function moveProductImage(index: number, direction: -1 | 1) {
+    if (!form) return;
+    const destination = index + direction;
+    if (destination < 0 || destination >= form.images.length) return;
+    const images = [...form.images];
+    [images[index], images[destination]] = [images[destination], images[index]];
+    const positioned = images.map((image, position) => ({ ...image, position: position + 1 }));
+    patchForm({
+      images: positioned,
+      coverImagePath: positioned[0]?.path ?? null,
+      coverImageUrl: positioned[0]?.url ?? null,
+    });
+  }
+
   return (
     <div className="product-manager">
       <header className="product-manager-heading">
@@ -639,7 +730,7 @@ export function ProductManager({
               <span className="dashboard-eyebrow">{form.id ? "Edit listing" : "New listing"}</span>
               <h2>{form.id ? "Update product" : "Add a product"}</h2>
             </div>
-            <button type="button" className="dashboard-icon-button" onClick={closeForm} disabled={busy} aria-label="Close product form">
+            <button type="button" className="dashboard-icon-button" onClick={closeForm} disabled={busy || mediaUploadBusy} aria-label="Close product form">
               <X size={17} aria-hidden="true" />
             </button>
           </div>
@@ -781,20 +872,101 @@ export function ProductManager({
             </div>
           </section>
 
-          <section className="product-form-section" aria-labelledby="product-appearance-title">
+          <section className="product-form-section" aria-labelledby="product-media-title">
             <div className="product-form-section-heading">
               <span className="product-form-step">03</span>
-              <div><h3 id="product-appearance-title">Product appearance</h3><p>A cover image helps your product stand out.</p></div>
+              <div><h3 id="product-media-title">Product media</h3><p>Show buyers your product with square images and an optional video.</p></div>
             </div>
-            <div className="product-cover-upload-area">
-              <ImageCropUploader
-                kind="product"
-                storefrontId={storefrontId}
-                imageUrl={form.coverImageUrl}
-                onUploaded={(path, url) => patchForm({ coverImagePath: path, coverImageUrl: url })}
-                onRemove={() => patchForm({ coverImagePath: null, coverImageUrl: null })}
-                onError={(message) => setFormError(message)}
-              />
+            <div className="product-media-management">
+              <div className="product-media-editor-heading">
+                <div><strong>Product images</strong><small>Square images · {form.images.length}/4</small></div>
+              </div>
+              <div className="product-media-upload-grid">
+                {Array.from({ length: 4 }, (_, slot) => {
+                  const image = form.images[slot];
+                  return (
+                    <div className="product-media-upload-slot" key={slot}>
+                      <span className="product-media-slot-label">Image {slot + 1}</span>
+                      <ImageCropUploader
+                        kind="product"
+                        storefrontId={storefrontId}
+                        imageUrl={image?.url ?? null}
+                        disabled={busy || mediaUploadBusy}
+                        onBusyChange={setMediaUploadBusy}
+                        onUploaded={(path, url) => updateProductImage(slot, path, url)}
+                        onRemove={() => removeProductImage(slot)}
+                        onError={(message) => setFormError(message)}
+                      />
+                      {image ? (
+                        <div className="product-media-reorder">
+                          <button
+                            type="button"
+                            onClick={() => moveProductImage(slot, -1)}
+                            disabled={busy || slot === 0}
+                            aria-label={`Move image ${slot + 1} earlier`}
+                          ><ArrowUp size={15} aria-hidden="true" /> Move earlier</button>
+                          <button
+                            type="button"
+                            onClick={() => moveProductImage(slot, 1)}
+                            disabled={busy || slot === form.images.length - 1}
+                            aria-label={`Move image ${slot + 1} later`}
+                          ><ArrowDown size={15} aria-hidden="true" /> Move later</button>
+                        </div>
+                      ) : null}
+                    </div>
+                  );
+                })}
+              </div>
+              <div className="product-video-editor">
+                <label className="dashboard-field" htmlFor="product-video-url">
+                  <span><Video size={16} aria-hidden="true" /> Product video <em>Optional</em></span>
+                  <input
+                    id="product-video-url"
+                    type="url"
+                    inputMode="url"
+                    autoComplete="url"
+                    placeholder="Paste a YouTube or Instagram video URL"
+                    value={form.videoUrl}
+                    onChange={(event) => patchForm({ videoUrl: event.target.value })}
+                    disabled={busy}
+                    aria-invalid={Boolean(videoPreview && !videoPreview.ok)}
+                    aria-describedby="product-video-help"
+                  />
+                  <small id="product-video-help">Add one YouTube video or public Instagram Reel/post. Video stays on its platform; do not upload a video file.</small>
+                </label>
+                {videoPreview && !videoPreview.ok ? (
+                  <p className="product-video-validation" role="alert">{videoPreview.message}</p>
+                ) : null}
+                {videoPreview?.ok ? (
+                  <div className="product-video-preview">
+                    {videoPreview.value.provider === "youtube" ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={`https://img.youtube.com/vi/${videoPreview.value.videoId}/hqdefault.jpg`}
+                        alt="YouTube video thumbnail"
+                        loading="lazy"
+                      />
+                    ) : (
+                      <span className="product-video-instagram-preview">Instagram video</span>
+                    )}
+                    <div>
+                      <strong>{videoPreview.value.provider === "youtube" ? "YouTube detected" : "Instagram detected"}</strong>
+                      <a href={videoPreview.value.originalUrl} target="_blank" rel="noreferrer">Preview video on {videoPreview.value.provider === "youtube" ? "YouTube" : "Instagram"}</a>
+                    </div>
+                    <button
+                      type="button"
+                      className="dashboard-small-button"
+                      onClick={() => patchForm({ videoUrl: "" })}
+                      disabled={busy}
+                    >Remove video</button>
+                  </div>
+                ) : null}
+                {videoPreview === null && form.videoUrl.trim() ? (
+                  <button type="button" className="dashboard-small-button" onClick={() => patchForm({ videoUrl: "" })} disabled={busy}>
+                    Remove video URL
+                  </button>
+                ) : null}
+              </div>
             </div>
           </section>
 
@@ -921,8 +1093,8 @@ export function ProductManager({
               </div>
             ) : null}
             <div className="product-editor-footer-actions">
-              <button className="dashboard-small-button" type="button" onClick={closeForm} disabled={busy}>Cancel</button>
-              <button className="dashboard-small-button product-save-button" type="submit" disabled={busy || form.productType !== "digital"}>
+              <button className="dashboard-small-button" type="button" onClick={closeForm} disabled={busy || mediaUploadBusy}>Cancel</button>
+              <button className="dashboard-small-button product-save-button" type="submit" disabled={busy || mediaUploadBusy || form.productType !== "digital"}>
                 {busy ? <LoaderCircle size={16} className="spin" aria-hidden="true" /> : null}
                 {busy ? "Saving…" : "Save Product"}
               </button>
@@ -968,7 +1140,7 @@ export function ProductManager({
               <div className="product-list-cover-wrap">
                 <div className="product-list-cover">
                 {product.coverImageUrl ? (
-                  <Image src={product.coverImageUrl} alt="" width={300} height={225} unoptimized />
+                  <Image src={product.coverImageUrl} alt="" width={300} height={300} unoptimized />
                 ) : (
                     <div className="product-list-placeholder" aria-hidden="true"><FileImage size={34} strokeWidth={1.5} /></div>
                 )}

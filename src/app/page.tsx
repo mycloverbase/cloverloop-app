@@ -102,13 +102,26 @@ export default function HomePage() {
     <PublicLayout>
       <div className="home">
         <section className="home-hero">
+          <div className="home-hero-video" aria-hidden="true">
+            <video
+              autoPlay
+              muted
+              loop
+              playsInline
+              preload="metadata"
+              poster="/images/home/hero-creator-storefront.webp"
+              width={3840}
+              height={2160}
+            >
+              <source src="/videos/hero_video.mp4" type="video/mp4" />
+            </video>
+          </div>
           <div className="page-width home-hero-grid">
             <div className="home-hero-copy">
               <span className="eyebrow">Your business. Your storefront. Your audience.</span>
               <h1>
-                <span>Create your storefront.</span>
-                <span className="home-hero-accent">Sell digital products.</span>
-                <span>Grow your audience.</span>
+                <span>Build your creator</span>
+                <span className="home-hero-accent">business.</span>
               </h1>
               <p className="home-hero-lead">
                 CloverLoop gives you everything you need to showcase your products, manage your
@@ -130,16 +143,6 @@ export default function HomePage() {
                   </li>
                 ))}
               </ul>
-            </div>
-            <div className="home-hero-visual" aria-hidden="true">
-              <Image
-                src="/images/home/hero-creator-storefront.webp"
-                alt=""
-                width={2050}
-                height={1600}
-                priority
-                sizes="(max-width: 1023px) min(100vw, 720px), 660px"
-              />
             </div>
           </div>
         </section>

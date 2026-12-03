@@ -1,4 +1,9 @@
 import type { createSupabasePublicClient } from "@/lib/supabase/public";
+import { parseProductVideoUrl, type ProductMedia } from "@/lib/storefront/product-media";
+import {
+  storefrontImageUrl,
+  storefrontProfileImageUrl,
+} from "@/lib/storefront/image-urls";
 import {
   type PublicStorefront,
   type PublicStorefrontDisplay,
@@ -84,7 +89,57 @@ function compareAtPrice(value: unknown, pricePaise: number): number | null {
   return parsed !== null && parsed > pricePaise ? parsed : null;
 }
 
-function parseCreatorProduct(value: unknown): CreatorStorefrontProduct | null {
+function parseProductMedia(
+  value: unknown,
+  supabase: StorefrontSupabaseClient,
+): ProductMedia[] {
+  if (value === undefined || value === null) return [];
+  if (!Array.isArray(value)) throw new Error("The product media returned by Supabase is invalid.");
+
+  const media = value.map((item): ProductMedia => {
+    if (!isRecord(item) || !Number.isSafeInteger(item.position) || (item.position as number) < 1) {
+      throw new Error("The product media returned by Supabase is invalid.");
+    }
+    if (
+      item.type === "image" &&
+      typeof item.path === "string" &&
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.webp$/i.test(item.path)
+    ) {
+      return {
+        type: "image",
+        path: item.path,
+        url: storefrontImageUrl(supabase, item.path) as string,
+        position: item.position as number,
+      };
+    }
+    if (
+      item.type === "video" &&
+      (item.provider === "youtube" || item.provider === "instagram") &&
+      typeof item.video_id === "string" &&
+      typeof item.original_url === "string"
+    ) {
+      const parsed = parseProductVideoUrl(item.original_url);
+      if (
+        parsed.ok &&
+        parsed.value.provider === item.provider &&
+        parsed.value.videoId === item.video_id &&
+        parsed.value.originalUrl === item.original_url
+      ) {
+        return {
+          type: "video",
+          provider: item.provider,
+          videoId: item.video_id,
+          originalUrl: item.original_url,
+          position: item.position as number,
+        };
+      }
+    }
+    throw new Error("The product media returned by Supabase is invalid.");
+  });
+  return media.sort((first, second) => first.position - second.position);
+}
+
+function parseCreatorProduct(value: unknown, supabase: StorefrontSupabaseClient): CreatorStorefrontProduct | null {
   if (
     !isRecord(value) ||
     typeof value.id !== "string" ||
@@ -113,6 +168,7 @@ function parseCreatorProduct(value: unknown): CreatorStorefrontProduct | null {
     compareAtPricePaise: compareAtPrice(value.compare_at_price_paise, pricePaise),
     coverImagePath: typeof value.cover_image_path === "string" ? value.cover_image_path : null,
     coverImageUrl: null,
+    media: parseProductMedia(value.media, supabase),
     isActive: value.is_active,
     fileName: typeof value.file_name === "string" ? value.file_name : null,
     fileSize,
@@ -124,7 +180,10 @@ function parseCreatorProduct(value: unknown): CreatorStorefrontProduct | null {
   };
 }
 
-function parsePublicProduct(value: unknown): StorefrontProductDisplay | null {
+function parsePublicProduct(
+  value: unknown,
+  supabase: StorefrontSupabaseClient,
+): StorefrontProductDisplay | null {
   if (
     !isRecord(value) ||
     typeof value.id !== "string" ||
@@ -148,26 +207,8 @@ function parsePublicProduct(value: unknown): StorefrontProductDisplay | null {
     pricePaise,
     compareAtPricePaise: compareAtPrice(value.compare_at_price_paise, pricePaise),
     coverImageUrl: null,
+    media: parseProductMedia(value.media, supabase),
   };
-}
-
-function storefrontImageUrl(
-  supabase: StorefrontSupabaseClient,
-  path: string | null,
-): string | null {
-  if (!path) return null;
-  return supabase.storage.from("storefront-assets").getPublicUrl(path).data.publicUrl;
-}
-
-function storefrontProfileImageUrl(
-  supabase: StorefrontSupabaseClient,
-  path: string | null,
-): string | null {
-  if (!path) return null;
-  if (!/^(?:[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.webp|[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.webp)$/i.test(path)) {
-    throw new Error("The storefront profile image path returned by Supabase is invalid.");
-  }
-  return storefrontImageUrl(supabase, path);
 }
 
 function addCustomizationImageUrls(
@@ -201,7 +242,7 @@ export async function getCreatorStorefront(
   if (!storefront) throw new Error("The storefront data returned by Supabase is invalid.");
   const { data: productRows, error: productsError } = await supabase
     .from("storefront_products")
-    .select("id,storefront_id,name,description,category,subcategory,product_type,is_free,price_paise,compare_at_price_paise,is_active,cover_image_path,file_name,file_size,file_mime_type,first_listed_at,counted_as_free,counted_as_paid,created_at")
+    .select("id,storefront_id,name,description,category,subcategory,product_type,is_free,price_paise,compare_at_price_paise,is_active,cover_image_path,media,file_name,file_size,file_mime_type,first_listed_at,counted_as_free,counted_as_paid,created_at")
     .eq("storefront_id", storefront.id)
     .is("deleted_at", null)
     .order("created_at", { ascending: false });
@@ -210,7 +251,7 @@ export async function getCreatorStorefront(
     throw new Error("Your products could not be loaded. Please try again.");
   }
   const products = (productRows ?? []).map((row) => {
-    const product = parseCreatorProduct(row);
+    const product = parseCreatorProduct(row, supabase);
     if (!product) throw new Error("The product data returned by Supabase is invalid.");
     return {
       ...product,
@@ -269,7 +310,7 @@ export async function getPublishedStorefront(
     throw new Error("The storefront products could not be loaded. Please try again.");
   }
   const products = (productRows ?? []).map((row) => {
-    const product = parsePublicProduct(row);
+    const product = parsePublicProduct(row, supabase);
     if (!product) throw new Error("The published product data returned by Supabase is invalid.");
     const coverImagePath = isRecord(row) && typeof row.cover_image_path === "string" ? row.cover_image_path : null;
     return {
@@ -296,7 +337,7 @@ export async function getPublishedStorefrontProduct(
 
   const { data, error } = await supabase
     .from("published_storefront_products")
-    .select("id,name,description,category,subcategory,product_type,is_free,price_paise,compare_at_price_paise,cover_image_path,file_name,file_size,file_mime_type")
+    .select("id,name,description,category,subcategory,product_type,is_free,price_paise,compare_at_price_paise,cover_image_path,media,file_name,file_size,file_mime_type")
     .eq("username", storefront.username)
     .eq("id", productId)
     .maybeSingle();
@@ -307,7 +348,7 @@ export async function getPublishedStorefrontProduct(
 
   if (!data) return null;
 
-  const product = parsePublicProduct(data);
+  const product = parsePublicProduct(data, supabase);
   const fileSize = data.file_size === null ? null : safeInteger(data.file_size);
   if (!product || (data.file_size !== null && fileSize === null)) {
     throw new Error("The published product data returned by Supabase is invalid.");

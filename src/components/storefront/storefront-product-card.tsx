@@ -3,19 +3,24 @@ import Link from "next/link";
 import { AddToCartButton } from "@/components/cart/add-to-cart-button";
 import { discountPercent, formatInr } from "@/lib/cart/cart";
 import type { StorefrontProductDisplay } from "@/lib/storefront/types";
+import { TrackLink } from "@/components/track-link";
 import "@/components/cart/cart.css";
 
 export function StorefrontProductCard({
   product,
   storefrontUsername,
   cartStorefront,
+  marketplaceCreator,
 }: {
   product: StorefrontProductDisplay;
   storefrontUsername?: string;
   /** When set, paid products show an Add to cart button for this storefront. */
   cartStorefront?: { username: string; name: string } | null;
+  marketplaceCreator?: { storeName: string; profileImageUrl: string | null };
 }) {
-  const price = product.isFree ? "No cost" : formatInr(product.pricePaise);
+  const price = product.isFree
+    ? marketplaceCreator ? "Free" : "No cost"
+    : formatInr(product.pricePaise);
   const discount = product.isFree ? null : discountPercent(product.pricePaise, product.compareAtPricePaise);
   const productUrl = storefrontUsername
     ? `/${encodeURIComponent(storefrontUsername)}/product/${product.id}`
@@ -27,7 +32,7 @@ export function StorefrontProductCard({
           src={product.coverImageUrl}
           alt={`${product.name} cover`}
           width={900}
-          height={675}
+          height={900}
           unoptimized
           loading="lazy"
         />
@@ -35,6 +40,29 @@ export function StorefrontProductCard({
         <div className="storefront-product-image-placeholder" aria-hidden="true" />
       )}
       <div className="storefront-product-copy">
+        {marketplaceCreator ? (
+          <>
+            <div className="marketplace-product-creator">
+              {marketplaceCreator.profileImageUrl ? (
+                <Image
+                  src={marketplaceCreator.profileImageUrl}
+                  alt=""
+                  width={28}
+                  height={28}
+                  unoptimized
+                />
+              ) : (
+                <span className="marketplace-product-avatar-fallback" aria-hidden="true">
+                  {marketplaceCreator.storeName.slice(0, 1).toUpperCase()}
+                </span>
+              )}
+              <span>{marketplaceCreator.storeName}</span>
+            </div>
+            <span className="marketplace-product-type">
+              {product.isFree ? "Lead Magnet" : "Paid Product"}
+            </span>
+          </>
+        ) : null}
         {product.category ? (
           <span className="storefront-product-category">
             {product.category}{product.subcategory ? ` · ${product.subcategory}` : ""}
@@ -43,7 +71,18 @@ export function StorefrontProductCard({
         <h3>
           {productUrl ? (
             // Stretched link: covers the whole card, while the cart button stays a separate control.
-            <Link className="storefront-product-link" href={productUrl}>{product.name}</Link>
+            marketplaceCreator ? (
+              <TrackLink
+                className="storefront-product-link"
+                href={productUrl}
+                event="marketplace_product_click"
+                eventValue={product.id}
+              >
+                {product.name}
+              </TrackLink>
+            ) : (
+              <Link className="storefront-product-link" href={productUrl}>{product.name}</Link>
+            )
           ) : (
             product.name
           )}

@@ -95,6 +95,7 @@ const sampleProducts: CreatorStorefrontProduct[] = [
   isFree: pricePaise === 0,
   pricePaise: pricePaise as number,
   coverImageUrl: coverImageUrl as string,
+  media: [],
   storefrontId: "preview-store",
   coverImagePath: "preview",
   isActive: isActive as boolean,

@@ -118,7 +118,7 @@ Four helpers in `src/lib/supabase/`:
 
 Dev-only pages (404 outside `next dev`) render real components with sample data — useful because the dashboard needs auth against a remote Supabase project:
 
-- `/dev/storefront-themes?theme=minimal|editorial|bold&palette=default|plum|clay|ink|mono&view=product&banner=custom&avatar=none&products=none&reviews=none`
+- `/dev/storefront-themes?theme=minimal|editorial|bold&palette=default|plum|clay|ink|mono&view=product&gallery=1&banner=custom&avatar=none&products=none&reviews=none` (`gallery=1` previews mixed images and a lazy YouTube slide)
 - `/dev/storefront-themes` also renders the cart (Add to cart, drawer, conflict dialog); add `cart=off` to hide it. The drawer calls `/api/cart/validate`, which won't find the sample products, so mock that route when testing the drawer.
 - `/dev/dashboard-preview?page=overview|storefront|products|orders|billing|reviews|profile|settings|help|auto-dm&state=empty` (`page=auto-dm&pro=0` or `&joined=1` shows the Auto DM states) (`page=storefront&published=1&social=1` shows a published store with sample social links) (`page=products&bundles=none|off` shows the bundle offer editor empty or switched off) (`page=billing&billing=none|pending|active|cancelling|failed|ended&mode=test&reconnect=1` shows billing states; `page=gifts`, `page=events` and `page=events-form&type=workshop|live_show|service` show the Pro features). `/dev/storefront-themes` also takes `cheer=1`, `events=1`, `bundles=1` (sample bundle tiers) and `view=event|session` (`page=orders&order=1&resend=sent|limited|…` shows the order detail)
 
@@ -140,6 +140,10 @@ Buyers can check out several products from one creator in one Razorpay payment. 
 - **How it's applied:** only the best qualifying tier, as one cart-level discount off the subtotal. Order items keep full prices; the parent order stores `bundle_discount_paise` and the tier, and `amount_paise = subtotal_paise - bundle_discount_paise`.
 - **Keep the rounding in sync:** the charged discount is calculated only in `bundle_offer_for_cart` (SQL). `src/lib/cart/bundle-offers.ts` (`bundleDiscountPaise`) must keep exactly the same rounding: `greatest(least(floor(subtotal * pct / 100), subtotal - 100), 0)`.
 - **References:** schema in `supabase/migrations/20261203090000_bundle_offers.sql`; deploy steps, SQL checks and test checklist in `BUNDLE_OFFERS_DEPLOYMENT.md`.
+
+## Marketplace
+
+The public `/marketplace` page searches published digital products through `public.search_marketplace_products`, which returns only public card fields and enforces storefront, product, account-status and admin-lock eligibility. Apply `20261203110000_marketplace_search.sql` followed by `20261203120000_marketplace_product_type_filter.sql` before deploying the app. “Courses” maps to the existing `Education & Learning` / `Courses` subcategory; “Digital Product” excludes that subcategory. Cards link to the original `/{username}/product/{productId}` route, so checkout and product delivery stay creator-specific.
 
 ## Pro Creator billing
 

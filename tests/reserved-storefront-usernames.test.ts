@@ -6,6 +6,7 @@ describe("isReservedStorefrontUsername", () => {
     expect(isReservedStorefrontUsername("pricing")).toBe(true);
     expect(isReservedStorefrontUsername("LOGIN")).toBe(true);
     expect(isReservedStorefrontUsername("review")).toBe(true);
+    expect(isReservedStorefrontUsername("Marketplace")).toBe(true);
   });
 
   it("allows non-reserved storefront names to be checked for redirects", () => {
