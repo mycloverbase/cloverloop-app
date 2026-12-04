@@ -1582,6 +1582,73 @@ a {
   line-height: 1.55;
 }
 
+.resource-guide-page {
+  overflow-wrap: anywhere;
+}
+
+.resource-guide-step {
+  scroll-margin-top: 1.5rem;
+}
+
+.resource-guide-screenshot a {
+  display: inline-block;
+  max-width: 100%;
+  cursor: zoom-in;
+}
+
+.resource-guide-screenshot img {
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  border: 1px solid #e2e8e1;
+  border-radius: 9px;
+  box-shadow: 0 8px 24px rgba(23, 63, 50, 0.09);
+}
+
+.resource-guide-good-to-know h2 {
+  margin: 0 0 0.5rem;
+  color: var(--forest);
+  font-size: 1.1rem;
+}
+
+.resource-guide-good-to-know ul {
+  margin-bottom: 0;
+}
+
+.resource-guide-video {
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  margin-bottom: 30px;
+  border-radius: 12px;
+  background: #102b22;
+}
+
+.resource-guide-video iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.resource-guide-cta {
+  display: flex;
+  justify-content: center;
+  margin: 2.5rem 0 1.25rem;
+}
+
+.resource-guide-next {
+  margin: 0 0 2rem;
+  text-align: center;
+}
+
+.resource-guide-next a {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--green);
+  font-weight: 650;
+}
+
 .article-copy ol,
 .article-copy ul {
   margin: 0 0 1.5rem;

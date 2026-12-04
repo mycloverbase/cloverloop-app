@@ -4,6 +4,7 @@ import { ArrowRight, Check, CreditCard, Download, Store } from "lucide-react";
 import { PublicLayout } from "@/components/public-layout";
 import { PublicCta } from "@/components/public-cta";
 import { TrackLink } from "@/components/track-link";
+import { HomeStoreSetupVideo } from "@/components/home-store-setup-video";
 import { faqItems, featurePages, resourceCards } from "@/lib/site";
 import "./home.css";
 
@@ -109,7 +110,7 @@ export default function HomePage() {
               loop
               playsInline
               preload="metadata"
-              poster="/images/home/hero-creator-storefront.webp"
+              poster="/images/home/hero-video-poster.webp"
               width={3840}
               height={2160}
             >
@@ -144,6 +145,17 @@ export default function HomePage() {
                 ))}
               </ul>
             </div>
+          </div>
+        </section>
+
+        <section className="home-store-setup" aria-labelledby="home-store-setup-title">
+          <div className="page-width">
+            <div className="section-heading">
+              <span className="eyebrow">Getting started</span>
+              <h2 id="home-store-setup-title">How to set up your store</h2>
+              <p>Watch the walkthrough to see how to get your CloverLoop storefront ready.</p>
+            </div>
+            <HomeStoreSetupVideo />
           </div>
         </section>
 

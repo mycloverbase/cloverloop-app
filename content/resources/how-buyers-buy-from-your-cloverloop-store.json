@@ -1,0 +1,223 @@
+{
+  "slug": "how-buyers-buy-from-your-cloverloop-store",
+  "title": "How Buyers Shop and Get Their Downloads on Your CloverLoop Store",
+  "seoTitle": "How Buyers Buy From Your CloverLoop Store",
+  "description": "Follow a buyer from your link in bio to checkout with Razorpay and a secure download link in their inbox. Bundles, reviews and email delivery explained.",
+  "primaryKeyword": "buy from a CloverLoop store",
+  "category": "Getting started",
+  "canonicalUrl": "https://cloverloop.in/resources/how-buyers-buy-from-your-cloverloop-store",
+  "indexable": true,
+  "image": "/images/guides/buyer-journey/01-instagram-bio-link.webp",
+  "imageAlt": "Instagram profile with a cloverloop.in store link in the bio",
+  "related": [
+    "how-to-set-up-your-store-on-cloverloop"
+  ],
+  "blocks": [],
+  "guide": {
+    "intro": "Here's what your audience sees, from the moment they tap your link to the moment your file lands in their inbox. The steps fall into four stages: discover, browse, buy and receive.",
+    "stages": [
+      {
+        "title": "Discover",
+        "steps": [
+          {
+            "title": "1. They find your store link",
+            "paragraphs": [
+              "Share your store link (`cloverloop.in/your-username`) in your Instagram bio or your YouTube video descriptions. One tap takes fans straight to your storefront."
+            ],
+            "screenshots": [
+              {
+                "src": "/images/guides/buyer-journey/01-instagram-bio-link.webp",
+                "alt": "Instagram profile with a cloverloop.in store link in the bio",
+                "caption": "Add your store link to your bio.",
+                "width": 950,
+                "height": 560
+              }
+            ]
+          },
+          {
+            "title": "2. They see your about section and socials",
+            "paragraphs": [
+              "Your storefront shows your banner, photo, name and bio. The social icons link to your other channels."
+            ],
+            "screenshots": [
+              {
+                "src": "/images/guides/buyer-journey/02-storefront-about-and-socials.webp",
+                "alt": "Creator storefront header with banner, profile photo, bio and social media icons",
+                "caption": "Your about section links to all your social channels.",
+                "width": 1200,
+                "height": 944
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Browse",
+        "steps": [
+          {
+            "title": "3. They browse your products and add to cart",
+            "paragraphs": [
+              "Buyers can filter your products by category and add several to the cart. If you've set a bundle offer, like **Buy 3, get 10% off**, it shows above your products."
+            ],
+            "screenshots": [
+              {
+                "src": "/images/guides/buyer-journey/03-browse-products-and-bundle-offer.webp",
+                "alt": "Product grid with category filters and a Buy 3, get 10% off bundle banner",
+                "caption": "Category filters and your bundle offer.",
+                "width": 1200,
+                "height": 943
+              }
+            ]
+          },
+          {
+            "title": "4. The bundle discount is applied automatically",
+            "paragraphs": [
+              "When the cart qualifies, the bundle discount is applied in the cart and shown before checkout."
+            ],
+            "screenshots": [
+              {
+                "src": "/images/guides/buyer-journey/04-cart-bundle-discount.webp",
+                "alt": "Cart with three products and a 10% bundle discount applied",
+                "caption": "10% bundle discount applied in the cart.",
+                "width": 1538,
+                "height": 944
+              }
+            ]
+          },
+          {
+            "title": "5. They can contact you",
+            "paragraphs": [
+              "At the bottom of your store, a **Have a question?** box has a **Contact** button that opens the buyer's email app so they can write to you."
+            ],
+            "screenshots": [
+              {
+                "src": "/images/guides/buyer-journey/05-contact-the-creator.webp",
+                "alt": "Have a question? box with a Contact button at the bottom of the storefront",
+                "caption": "Buyers can reach you directly.",
+                "width": 1200,
+                "height": 940
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Buy",
+        "steps": [
+          {
+            "title": "6. The product page",
+            "paragraphs": [
+              "Tapping a product opens its page, with the price, any discount and bundle note, and two ways to buy: **Add to cart** or **Buy it now**."
+            ],
+            "screenshots": [
+              {
+                "src": "/images/guides/buyer-journey/06-product-page.webp",
+                "alt": "Product page with price, bundle note, Add to cart button and buy now form",
+                "caption": "Buy now, or add it to the cart.",
+                "width": 1200,
+                "height": 947
+              }
+            ]
+          },
+          {
+            "title": "7. File details and verified reviews",
+            "paragraphs": [
+              "Buyers can see the file format and size, who created it, and reviews. Only buyers with a verified paid order are invited to review, so every review comes from a real purchase."
+            ],
+            "screenshots": [
+              {
+                "src": "/images/guides/buyer-journey/07-file-details-and-verified-reviews.webp",
+                "alt": "File details showing format and size, and a customer reviews section marked as verified",
+                "caption": "Only verified buyers can review.",
+                "width": 1200,
+                "height": 947
+              }
+            ]
+          },
+          {
+            "title": "8. Checkout",
+            "paragraphs": [
+              "To buy, they enter their full name and email address and click **Pay securely**. Checking out from the cart works the same way, with every item and the bundle discount listed before payment."
+            ],
+            "screenshots": [
+              {
+                "src": "/images/guides/buyer-journey/08-buy-now-name-and-email.webp",
+                "alt": "Buy it now form with full name, email address and Pay securely button",
+                "caption": "Name, email, pay.",
+                "width": 1200,
+                "height": 943
+              },
+              {
+                "src": "/images/guides/buyer-journey/09-cart-checkout.webp",
+                "alt": "Cart checkout with three products, bundle discount and total",
+                "caption": "Checking out from the cart.",
+                "width": 1555,
+                "height": 940
+              }
+            ]
+          },
+          {
+            "title": "9. Pay with Razorpay",
+            "paragraphs": [
+              "Payment is handled by Razorpay. Buyers can pay with UPI (including a QR code), cards, netbanking, wallets and pay later options."
+            ],
+            "screenshots": [
+              {
+                "src": "/images/guides/buyer-journey/10-razorpay-payment-options.webp",
+                "alt": "Razorpay payment window with UPI, cards, netbanking, wallet and pay later options",
+                "caption": "UPI, cards, netbanking, wallets and more.",
+                "width": 1080,
+                "height": 650
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Receive",
+        "steps": [
+          {
+            "title": "10. The download link arrives by email",
+            "paragraphs": [
+              "Once the payment is verified, the buyer gets a **Your purchase is ready** email with a **Download Product** button. The secure link can be used up to 3 times, expires after a set time, and doesn't reveal where the file is stored. For a cart order, every product's download link is emailed."
+            ],
+            "screenshots": [
+              {
+                "src": "/images/guides/buyer-journey/11-purchase-email-download-link.webp",
+                "alt": "Your purchase is ready email with a Download Product button",
+                "caption": "A secure download link, straight to their inbox.",
+                "width": 600,
+                "height": 600
+              }
+            ]
+          },
+          {
+            "title": "11. A review request follows",
+            "paragraphs": [
+              "About three days after purchase, CloverLoop emails the buyer to ask how it went, with a **Write a Review** button. The private link works on any device and expires in 60 days. Reviews show only the display name the buyer chooses, never their email address."
+            ],
+            "screenshots": [
+              {
+                "src": "/images/guides/buyer-journey/12-review-request-email.webp",
+                "alt": "Review request email with a Write a Review button",
+                "caption": "Buyers are invited to review a few days later.",
+                "width": 600,
+                "height": 590
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "goodToKnow": [
+      "Payments are processed securely by Razorpay.",
+      "Download links are emailed after payment verification, and each link can be used up to 3 times.",
+      "Only buyers with a verified paid order can leave a review.",
+      "Bundle discounts are applied automatically in the cart."
+    ],
+    "nextGuide": {
+      "label": "Set up your store first",
+      "href": "/resources/how-to-set-up-your-store-on-cloverloop"
+    }
+  }
+}

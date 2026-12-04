@@ -27,6 +27,38 @@ type ImageBlock = {
   caption?: string;
 };
 
+export type ResourceGuideScreenshot = {
+  src: string;
+  alt: string;
+  caption: string;
+  width: number;
+  height: number;
+};
+
+export type ResourceGuideStep = {
+  title: string;
+  paragraphs?: string[];
+  orderedItems?: string[];
+  bulletItems?: string[];
+  screenshots: ResourceGuideScreenshot[];
+};
+
+export type ResourceGuideStage = {
+  title: string;
+  steps: ResourceGuideStep[];
+};
+
+export type ResourceGuideContent = {
+  intro: string;
+  steps?: ResourceGuideStep[];
+  stages?: ResourceGuideStage[];
+  goodToKnow: string[];
+  nextGuide: {
+    label: string;
+    href: string;
+  };
+};
+
 export type CtaBlock = {
   type: "cta";
   text: string;
@@ -55,6 +87,7 @@ export type ResourceArticle = {
   authorName?: string;
   authorBio?: string;
   blocks: ResourceBlock[];
+  guide?: ResourceGuideContent;
 };
 
 const resourceDirectory = path.join(process.cwd(), "content", "resources");

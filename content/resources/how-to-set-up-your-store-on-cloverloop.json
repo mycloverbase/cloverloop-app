@@ -1,0 +1,251 @@
+{
+  "slug": "how-to-set-up-your-store-on-cloverloop",
+  "title": "How to Set Up Your Store on CloverLoop in 7 Steps",
+  "seoTitle": "How to Set Up Your Store on CloverLoop (7 Steps)",
+  "description": "Create your CloverLoop storefront in about 5–10 minutes: choose a username, add images and a bio, list your first product, link your socials and publish.",
+  "primaryKeyword": "set up your store on CloverLoop",
+  "category": "Getting started",
+  "canonicalUrl": "https://cloverloop.in/resources/how-to-set-up-your-store-on-cloverloop",
+  "indexable": true,
+  "image": "/images/guides/store-setup/01-home-get-started.webp",
+  "imageAlt": "CloverLoop home page with the Get Started for Free button in the top right",
+  "related": [
+    "how-buyers-buy-from-your-cloverloop-store"
+  ],
+  "blocks": [],
+  "guide": {
+    "intro": "Your CloverLoop storefront is your own shop for digital products, with a link you can share anywhere. Setup is a guided, seven-step flow, and your progress saves automatically, so you can finish later.",
+    "steps": [
+      {
+        "title": "Step A. Start from the home page",
+        "paragraphs": [
+          "Go to cloverloop.in and click **Get Started for Free**."
+        ],
+        "screenshots": [
+          {
+            "src": "/images/guides/store-setup/01-home-get-started.webp",
+            "alt": "CloverLoop home page with the Get Started for Free button in the top right",
+            "caption": "Click Get Started for Free on the home page.",
+            "width": 1878,
+            "height": 944
+          }
+        ]
+      },
+      {
+        "title": "Step B. Create your account",
+        "paragraphs": [
+          "Tick the two required boxes: agree to the CloverLoop Creator Agreement and confirm you're at least 18. The third box, for occasional news, is optional. Then sign up with Google or with your email."
+        ],
+        "screenshots": [
+          {
+            "src": "/images/guides/store-setup/02-sign-up.webp",
+            "alt": "CloverLoop sign-up page with Continue with Google, Continue with Email and the agreement checkboxes",
+            "caption": "Sign up with Google or email.",
+            "width": 1876,
+            "height": 944
+          },
+          {
+            "src": "/images/guides/store-setup/03-choose-google-account.webp",
+            "alt": "Google account chooser asking which account to continue to CloverLoop with",
+            "caption": "If you use Google, pick the account for your store.",
+            "width": 1020,
+            "height": 580
+          }
+        ]
+      },
+      {
+        "title": "Step C. Onboarding begins",
+        "paragraphs": [
+          "You'll see the seven steps at a glance: Store identity, Storefront images, About you, First product, Social channels, Personalise, and Review and publish. It takes about 5–10 minutes. Click **Set up my storefront**, or **Continue later** to come back."
+        ],
+        "screenshots": [
+          {
+            "src": "/images/guides/store-setup/04-onboarding-overview.webp",
+            "alt": "Creator onboarding overview listing the seven setup steps",
+            "caption": "Seven guided steps, with progress saved automatically.",
+            "width": 1040,
+            "height": 886
+          }
+        ]
+      },
+      {
+        "title": "Step 1. Store identity",
+        "paragraphs": [
+          "Enter your **store name** and pick a **store username**. Your username becomes your shareable link: `cloverloop.in/your-username`. Use 3–30 letters, numbers, hyphens or underscores; CloverLoop checks it's available before you continue. A live preview shows how your name and link will look."
+        ],
+        "screenshots": [
+          {
+            "src": "/images/guides/store-setup/05-step-1-store-identity.webp",
+            "alt": "Step 1 of 7, store name and store username fields with a preview of the store link",
+            "caption": "Your username becomes your store link.",
+            "width": 1040,
+            "height": 945
+          }
+        ]
+      },
+      {
+        "title": "Step 2. Storefront images",
+        "paragraphs": [
+          "Upload a **profile picture** (required) and a **banner image** (optional). If you skip the banner, a default one is used."
+        ],
+        "screenshots": [
+          {
+            "src": "/images/guides/store-setup/06-step-2-storefront-images.webp",
+            "alt": "Step 2 of 7, profile picture uploaded and a default banner",
+            "caption": "Profile picture: JPG, PNG or WebP, up to 5 MB. Banner: up to 10 MB.",
+            "width": 1040,
+            "height": 946
+          }
+        ]
+      },
+      {
+        "title": "Step 3. About you",
+        "paragraphs": [
+          "Write a short bio so visitors know who you are and what you create. This step is optional, and you can use up to 1,200 characters. Click **Skip for now** to come back to it later."
+        ],
+        "screenshots": [
+          {
+            "src": "/images/guides/store-setup/07-step-3-about-you.webp",
+            "alt": "Step 3 of 7, bio text box with a 1,200 character limit and a preview",
+            "caption": "Tell visitors about yourself.",
+            "width": 1040,
+            "height": 950
+          }
+        ]
+      },
+      {
+        "title": "Step 4. Add your first product",
+        "paragraphs": [
+          "Your storefront needs at least one **active paid product** before you can publish it. Click **Add product** and fill in the form:"
+        ],
+        "orderedItems": [
+          "**Product file:** upload the file buyers will receive (PDF, MP3, DOC, DOCX and more, up to 100 MB).",
+          "**Product information:** product name, description (up to 5,000 characters), category and subcategory.",
+          "**Product media:** up to four square images (JPG, PNG or WebP, up to 10 MB each), plus one optional video link from YouTube or a public Instagram Reel or post. The video stays on its platform, so don't upload a video file.",
+          "**Product type:** choose **Digital Product**. Course, Subscription and Book 1:1 Session are marked \"Coming soon\".",
+          "**Pricing:** choose **Paid Product** (a fixed price) or **Lead Magnet** (free, to grow your audience). Enter the selling price in ₹. You can add an original price too; it's shown struck through so buyers see the discount.",
+          "**Visibility:** set **Listing status** to **Active**, then click **Save Product**."
+        ],
+        "screenshots": [
+          {
+            "src": "/images/guides/store-setup/08-step-4-first-product.webp",
+            "alt": "Step 4 of 7, notice that an active paid product is required to publish, with the Add product button",
+            "caption": "You need one active paid product to publish.",
+            "width": 1040,
+            "height": 943
+          },
+          {
+            "src": "/images/guides/store-setup/09-add-product-file-and-details.webp",
+            "alt": "Add a product form, product file upload and product information fields",
+            "caption": "Upload your file and add the name, description, category and subcategory.",
+            "width": 1040,
+            "height": 800
+          },
+          {
+            "src": "/images/guides/store-setup/12-category-options.webp",
+            "alt": "Category dropdown showing Education & Learning, Music, Business & Finance and more",
+            "caption": "Pick the category that fits your product.",
+            "width": 460,
+            "height": 385
+          },
+          {
+            "src": "/images/guides/store-setup/10-add-product-media-and-type.webp",
+            "alt": "Product images, video link and product type options",
+            "caption": "Add up to four images and a YouTube or Instagram link.",
+            "width": 1040,
+            "height": 910
+          },
+          {
+            "src": "/images/guides/store-setup/11-add-product-pricing-and-visibility.webp",
+            "alt": "Pricing with original and selling price, discount preview and listing status",
+            "caption": "Set your price, switch the listing to Active and save.",
+            "width": 1040,
+            "height": 755
+          }
+        ]
+      },
+      {
+        "title": "Step 5. Social channels",
+        "paragraphs": [
+          "Add links to your social channels so visitors can find more of your work. You can add up to ten links, and they open in a new tab. This step is optional."
+        ],
+        "screenshots": [
+          {
+            "src": "/images/guides/store-setup/13-step-5-social-channels.webp",
+            "alt": "Step 5 of 7, Add social link button",
+            "caption": "Link up to ten social channels.",
+            "width": 1040,
+            "height": 941
+          }
+        ]
+      },
+      {
+        "title": "Step 6. Personalise",
+        "paragraphs": [
+          "Choose a theme, set your colours and arrange your storefront sections. This step is optional; the Minimal theme is ready to use as is."
+        ],
+        "bulletItems": [
+          "**Themes:** Minimal (open space, quiet borders and a centred profile), Editorial (a structured, text-led layout) or Bold (a high-contrast header and expressive card grid).",
+          "**Store colours:** primary, accent and background.",
+          "**Storefront sections:** drag sections to reorder them, or use the move buttons. Hidden sections stay in your settings."
+        ],
+        "screenshots": [
+          {
+            "src": "/images/guides/store-setup/14-step-6-personalise.webp",
+            "alt": "Step 6 of 7, theme choices, store colours and storefront sections",
+            "caption": "Pick a theme, set your colours and reorder sections.",
+            "width": 1040,
+            "height": 1010
+          }
+        ]
+      },
+      {
+        "title": "Step 7. Review and publish",
+        "paragraphs": [
+          "Preview your storefront and check the publishing checklist. Three items are required: a store name with a unique username, a profile picture, and at least one active paid product. Bio, banner, social links and theme customisation are optional. Click **Publish my storefront**."
+        ],
+        "screenshots": [
+          {
+            "src": "/images/guides/store-setup/15-step-7-review-and-publish.webp",
+            "alt": "Step 7 of 7, storefront preview and completed publishing checklist with the Publish my storefront button",
+            "caption": "Run through the checklist and publish.",
+            "width": 1040,
+            "height": 735
+          }
+        ]
+      },
+      {
+        "title": "You're live",
+        "paragraphs": [
+          "You'll see **Your storefront is live!** with your public storefront URL. Copy the URL, visit your storefront, or go to your dashboard. The dashboard shows your sales overview, product listings and storefront status."
+        ],
+        "screenshots": [
+          {
+            "src": "/images/guides/store-setup/16-storefront-live.webp",
+            "alt": "Storefront published confirmation with the public storefront URL and Copy URL, Visit storefront and Go to dashboard buttons",
+            "caption": "Share your link with your audience.",
+            "width": 1040,
+            "height": 700
+          },
+          {
+            "src": "/images/guides/store-setup/17-creator-dashboard.webp",
+            "alt": "CloverLoop creator dashboard with sales overview and storefront status",
+            "caption": "Your creator dashboard.",
+            "width": 1878,
+            "height": 700
+          }
+        ]
+      }
+    ],
+    "goodToKnow": [
+      "Setup takes about 5–10 minutes, and progress saves automatically.",
+      "Required to publish: store name and unique username, profile picture, one active paid product.",
+      "Optional: bio, banner, social links and theme customisation.",
+      "Your store link: `cloverloop.in/your-username`."
+    ],
+    "nextGuide": {
+      "label": "Next: see what your buyers see",
+      "href": "/resources/how-buyers-buy-from-your-cloverloop-store"
+    }
+  }
+}

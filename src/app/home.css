@@ -259,6 +259,104 @@
   color: #fff;
 }
 
+/* ---------- Store setup video ---------- */
+
+.home-store-setup {
+  border-block: 1px solid var(--home-border);
+  padding-block: clamp(52px, 7vw, 88px);
+  background: #f7f9f5;
+}
+
+.home-store-setup .section-heading {
+  max-width: 700px;
+  margin: 0 auto clamp(26px, 4vw, 38px);
+  text-align: center;
+}
+
+.home-store-setup .section-heading p {
+  margin-bottom: 0;
+}
+
+.home-store-setup-video {
+  width: min(100%, 1000px);
+  margin-inline: auto;
+}
+
+.home-store-setup-frame {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border: 1px solid var(--home-border-soft);
+  border-radius: 16px;
+  background: #102b22;
+  box-shadow: var(--home-shadow);
+}
+
+.home-store-setup-frame iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.home-store-setup-preview {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  width: 100%;
+  height: 100%;
+  place-items: center;
+  overflow: hidden;
+  border: 0;
+  padding: 0;
+  background: #102b22;
+  cursor: pointer;
+}
+
+.home-store-setup-preview img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.home-store-setup-play-icon {
+  position: relative;
+  display: grid;
+  width: 68px;
+  height: 48px;
+  place-items: center;
+  border-radius: 14px;
+  background: #fff;
+  color: #102b22;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+  transition: background-color 160ms ease, transform 160ms ease;
+}
+
+.home-store-setup-preview:hover .home-store-setup-play-icon {
+  transform: scale(1.08);
+  background: #f2f4ef;
+}
+
+.home-store-setup-preview:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: -6px;
+}
+
+.home-store-setup-fallback {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin: 12px 0 0 auto;
+  color: var(--green);
+  font-size: 0.88rem;
+  font-weight: 620;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 /* ---------- Proof strip ---------- */
 
 .home-proof {

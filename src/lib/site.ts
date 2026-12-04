@@ -506,6 +506,22 @@ export const resourceCards = [
     category: "Tools",
   },
   {
+    slug: "how-to-set-up-your-store-on-cloverloop",
+    title: "How to Set Up Your Store on CloverLoop in 7 Steps",
+    description:
+      "Create your CloverLoop storefront in about 5–10 minutes: choose a username, add images and a bio, list your first product, link your socials and publish.",
+    image: "/images/guides/store-setup/01-home-get-started.webp",
+    category: "Getting started",
+  },
+  {
+    slug: "how-buyers-buy-from-your-cloverloop-store",
+    title: "How Buyers Shop and Get Their Downloads on Your CloverLoop Store",
+    description:
+      "Follow a buyer from your link in bio to checkout with Razorpay and a secure download link in their inbox. Bundles, reviews and email delivery explained.",
+    image: "/images/guides/buyer-journey/01-instagram-bio-link.webp",
+    category: "Getting started",
+  },
+  {
     slug: "how-to-write-an-ebook",
     title: "How to Write an Ebook",
     description:

@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PublicLayout } from "@/components/public-layout";
 import { ArticlePage } from "@/components/article-content";
+import { ResourceGuidePage } from "@/components/resource-guide-page";
 import { MarketingIdeasTool } from "@/components/marketing-ideas-tool";
-import { getArticle, getArticleSlugs } from "@/lib/resources";
+import { getArticle } from "@/lib/resources";
 import { marketingPrinciples } from "@/lib/marketing-ideas";
 import { canonical, resourceCards } from "@/lib/site";
 import { Breadcrumbs } from "@/components/site-header";
@@ -100,6 +101,10 @@ export default async function ResourcePage({ params }: { params: Promise<{ slug:
   const { slug } = await params;
   if (!resourceCards.some((resource) => resource.slug === slug)) notFound();
   if (slug === "marketing-ideas-tool") return <PublicLayout><ToolPage /></PublicLayout>;
-  if (!getArticleSlugs().includes(slug)) notFound();
+  const article = getArticle(slug);
+  if (!article) notFound();
+  if (article.guide) {
+    return <PublicLayout><ResourceGuidePage article={article} guide={article.guide} /></PublicLayout>;
+  }
   return <PublicLayout><ArticlePage slug={slug} /></PublicLayout>;
 }
