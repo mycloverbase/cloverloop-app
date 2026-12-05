@@ -123,10 +123,10 @@ export default async function MarketplacePage({
       <section className="marketplace-hero">
         <div className="page-width marketplace-hero-inner">
           <span className="eyebrow">CloverLoop Marketplace</span>
-          <h1>Discover Digital Products</h1>
+          <h1>Discover More from Independent Creators</h1>
           <p>
-            Explore resources, guides, templates, courses and more from
-            independent creators.
+            Browse published Paid Products and Lead Magnets from creators
+            across CloverLoop.
           </p>
           {result.ok ? (
             <MarketplaceControls filters={filters} />

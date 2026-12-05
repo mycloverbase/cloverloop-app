@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { Compass } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 import {
   PublicStorefrontHeader,
@@ -183,6 +184,15 @@ export function ProductDetailView({
                 Questions? Contact the creator
               </a>
             </aside>
+          </div>
+          <div className="product-detail-explore">
+            <Link
+              className="product-detail-explore-link"
+              href={`/marketplace?exclude=${encodeURIComponent(storefront.username)}`}
+            >
+              <Compass size={18} aria-hidden="true" />
+              <span>Explore Products from Other Creators</span>
+            </Link>
           </div>
         </section>
         <StorefrontFooter showSignupLink={false} />

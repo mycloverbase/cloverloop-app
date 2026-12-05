@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 
 export default function SignupPage() {
   return (
-    <main className="auth-page">
+    <main className="auth-page auth-mobile-art">
       <section className="auth-panel">
         <Link href="/" className="auth-brand" aria-label="CloverLoop home">
           <Image src="/images/brand/logo.png" alt="CloverLoop" width={156} height={58} priority />
@@ -28,7 +28,14 @@ export default function SignupPage() {
         <p className="auth-switch">Already have an account? <Link href="/login">Log in</Link></p>
       </section>
       <aside className="auth-art">
-        <Image src="/images/home/creator-community.webp" alt="Creators sharing ideas and working together" width={1376} height={768} priority />
+        <Image
+          src="/images/home/creator-community.webp"
+          alt="A musician, designer and educator working in their creative spaces"
+          width={1376}
+          height={768}
+          sizes="(max-width: 760px) 100vw, (max-width: 980px) 50vw, 57vw"
+          priority
+        />
         <p>Give your digital products a home of their own.</p>
       </aside>
     </main>

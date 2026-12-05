@@ -587,6 +587,76 @@
   }
 }
 
+@media (max-width: 760px) {
+  main.auth-page.auth-mobile-art {
+    display: flex;
+    min-height: 100vh;
+    flex-direction: column;
+  }
+
+  main.auth-page.auth-mobile-art .auth-panel {
+    min-height: auto;
+    padding-block: 0 20px;
+  }
+
+  main.auth-page.auth-mobile-art .auth-brand {
+    width: calc(100% + 48px);
+    min-height: 130px;
+    align-items: flex-end;
+    margin-left: -24px;
+    margin-bottom: 24px;
+    padding: 24px 24px 16px;
+    background: #f5f3e6;
+  }
+
+  main.auth-page.auth-mobile-art .auth-art {
+    display: block;
+    width: 100%;
+    height: clamp(140px, 42vw, 180px);
+    min-height: 0;
+    margin: 0 0 24px;
+    border-radius: 0;
+    padding: 0;
+    background: transparent;
+  }
+
+  main.auth-page.auth-mobile-art .auth-art img {
+    position: absolute;
+    z-index: 0;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border-radius: inherit;
+    object-fit: cover;
+    object-position: 50% 40%;
+  }
+
+  main.auth-page.auth-mobile-art .auth-art::after {
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(
+      180deg,
+      transparent 30%,
+      color-mix(in srgb, var(--forest) 84%, transparent)
+    );
+    content: "";
+    pointer-events: none;
+  }
+
+  main.auth-page.auth-mobile-art .auth-art p {
+    z-index: 2;
+    right: 16px;
+    bottom: 14px;
+    left: 16px;
+    color: #fff;
+    font-size: clamp(1rem, 4vw, 1.2rem);
+    line-height: 1.2;
+    text-align: left;
+  }
+}
+
 /* ---------- Download and buyer status pages ---------- */
 
 main.free-product-download-page {

@@ -143,7 +143,7 @@ Buyers can check out several products from one creator in one Razorpay payment. 
 
 ## Marketplace
 
-The public `/marketplace` page searches published digital products through `public.search_marketplace_products`, which returns only public card fields and enforces storefront, product, account-status and admin-lock eligibility. Apply `20261203110000_marketplace_search.sql` followed by `20261203120000_marketplace_product_type_filter.sql` before deploying the app. “Courses” maps to the existing `Education & Learning` / `Courses` subcategory; “Digital Product” excludes that subcategory. Cards link to the original `/{username}/product/{productId}` route, so checkout and product delivery stay creator-specific.
+The public `/marketplace` page searches published digital products through `public.search_marketplace_products`, which returns only public card fields and enforces storefront, product, account-status and admin-lock eligibility. Apply `20261203110000_marketplace_search.sql`, `20261203120000_marketplace_product_type_filter.sql`, then `20261205080000_marketplace_creator_exclusion.sql` before deploying the app. Product-page discovery links pass an excluded creator username; the database applies that exclusion before counting and paginating. “Courses” maps to the existing `Education & Learning` / `Courses` subcategory; “Digital Product” excludes that subcategory. Cards link to the original `/{username}/product/{productId}` route, so checkout and product delivery stay creator-specific.
 
 ## Pro Creator billing
 

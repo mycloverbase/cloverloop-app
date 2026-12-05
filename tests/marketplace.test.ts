@@ -16,6 +16,7 @@ describe("marketplace filters", () => {
       page: "4",
     })).toEqual({
       query: "creator templates",
+      excludeUsername: "",
       productType: "course",
       category: "Templates",
       price: "free",
@@ -35,6 +36,7 @@ describe("marketplace filters", () => {
       category: "",
       price: "all",
       sort: "recent",
+      excludeUsername: "",
       page: 1,
     });
   });
@@ -46,6 +48,7 @@ describe("marketplace filters", () => {
       page: ["2", "3"],
     })).toEqual({
       query: "",
+      excludeUsername: "",
       productType: "all",
       category: "",
       price: "all",
@@ -59,15 +62,26 @@ describe("marketplace filters", () => {
       q: "Canva templates",
       type: "digital",
       category: "Design & Art",
+      exclude: "Creator_Name",
       price: "paid",
       sort: "price_low",
       page: "2",
     });
 
     expect(marketplaceHref(filters)).toBe(
-      "/marketplace?q=Canva+templates&type=digital&category=Design+%26+Art&price=paid&sort=price_low&page=2",
+      "/marketplace?q=Canva+templates&type=digital&category=Design+%26+Art&exclude=creator_name&price=paid&sort=price_low&page=2",
     );
     expect(marketplaceHref(parseMarketplaceFilters({}))).toBe("/marketplace");
+  });
+
+  it("preserves a valid creator exclusion and treats it as a filter", () => {
+    const filters = parseMarketplaceFilters({ exclude: "Creator-Name" });
+
+    expect(filters.excludeUsername).toBe("creator-name");
+    expect(marketplaceHref(filters, 2)).toBe("/marketplace?exclude=creator-name&page=2");
+    expect(hasMarketplaceFilters(filters)).toBe(true);
+    expect(parseMarketplaceFilters({ exclude: ["first", "second"] }).excludeUsername).toBe("");
+    expect(parseMarketplaceFilters({ exclude: "not a username" }).excludeUsername).toBe("");
   });
 
   it("treats filtered and paginated pages as non-default", () => {

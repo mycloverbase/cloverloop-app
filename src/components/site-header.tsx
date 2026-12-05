@@ -60,7 +60,6 @@ export function SiteHeader() {
           <Link href="/pricing">Pricing</Link>
           <Link href="/marketplace">Marketplace</Link>
           <Link href="/resources">Resources</Link>
-          <Link href="/about">About</Link>
         </nav>
         <div className="header-actions">
           {isAuthenticated ? (
@@ -92,7 +91,6 @@ export function SiteHeader() {
             <Link href="/pricing">Pricing</Link>
             <Link href="/marketplace">Marketplace</Link>
             <Link href="/resources">Resources</Link>
-            <Link href="/about">About</Link>
             {isAuthenticated ? (
               <Link href="/dashboard" className="button"><UserRound size={17} aria-hidden="true" /> Creator Studio</Link>
             ) : (

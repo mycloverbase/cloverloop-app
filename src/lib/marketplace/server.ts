@@ -149,6 +149,7 @@ export async function searchMarketplace(
 
   const { data, error } = await supabase.rpc("search_marketplace_products", {
     p_query: filters.query || null,
+    p_excluded_username: filters.excludeUsername || null,
     p_product_type: filters.productType,
     p_category: filters.category || null,
     p_price_filter: filters.price,
