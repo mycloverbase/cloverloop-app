@@ -20,6 +20,7 @@ import {
   Package,
   Plus,
   Power,
+  Star,
   Trash2,
   Video,
   X,
@@ -31,6 +32,7 @@ import {
   saveProductAction,
   saveProductMediaAction,
   setProductCompareAtPriceAction,
+  setProductFeaturedAction,
 } from "@/app/dashboard/products/actions";
 import { discountPercent } from "@/lib/cart/cart";
 import { ImageCropUploader } from "@/components/storefront/image-crop-uploader";
@@ -256,7 +258,7 @@ export function ProductManager({
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<ProductField, string>>>({});
   const [feedback, setFeedback] = useState("");
   const [busy, setBusy] = useState(false);
-  const [busyAction, setBusyAction] = useState<"save" | "toggle" | "delete" | null>(null);
+  const [busyAction, setBusyAction] = useState<"save" | "toggle" | "feature" | "delete" | null>(null);
   const [mediaUploadBusy, setMediaUploadBusy] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const busyRef = useRef(false);
@@ -268,6 +270,7 @@ export function ProductManager({
   const canCreatePaidProduct = paidProductLimit === null || paidListingCount < paidProductLimit;
   const percentage = (count: number, limit: number) => Math.min(100, Math.round((count / limit) * 100));
   const listedPaidProductCount = products.filter((product) => !product.isFree).length;
+  const featuredProductCount = products.filter((product) => product.isFeatured).length;
   const categoriesInProducts = [...new Set(products.map((product) => product.category))].sort();
   const filterCategories = [...new Set([...PRODUCT_CATEGORIES, ...categoriesInProducts])];
   const subcategoriesForForm = form
@@ -527,6 +530,7 @@ export function ProductManager({
         coverImageUrl: form.images[0]?.url ?? null,
         media: savedMedia,
         isActive: input.isActive,
+        isFeatured: products.find((item) => item.id === productId)?.isFeatured ?? false,
         fileName: form.file ? fileMetadata?.ok ? fileMetadata.value.fileName : form.file.name : form.fileName,
         fileSize: form.file ? form.file.size : form.fileSize,
         fileMimeType: form.file ? fileMetadata?.ok ? fileMetadata.value.mimeType : form.file.type : form.fileMimeType,
@@ -604,6 +608,39 @@ export function ProductManager({
     } catch (actionError) {
       console.error("Could not update product status.", actionError);
       setError("Product status could not be updated. Check your connection and try again.");
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+      setBusyAction(null);
+    }
+  }
+
+  async function toggleFeatured(product: CreatorStorefrontProduct) {
+    if (busyRef.current) return;
+    if (!product.isFeatured && featuredProductCount >= 2) {
+      setError("You can feature up to 2 products at a time.");
+      return;
+    }
+    busyRef.current = true;
+    setBusy(true);
+    setBusyAction("feature");
+    setError("");
+    setFeedback("");
+    try {
+      const isFeatured = !product.isFeatured;
+      const result = await setProductFeaturedAction(product.id, isFeatured);
+      if (!result.ok) {
+        setError(result.message);
+        return;
+      }
+      const updatedProduct = { ...product, isFeatured };
+      onProductSaved?.(updatedProduct);
+      setProducts((current) => current.map((item) => item.id === product.id ? updatedProduct : item));
+      setFeedback(result.message);
+      router.refresh();
+    } catch (actionError) {
+      console.error("Could not update featured product status.", actionError);
+      setError("The featured product setting could not be updated. Check your connection and try again.");
     } finally {
       busyRef.current = false;
       setBusy(false);
@@ -1167,6 +1204,10 @@ export function ProductManager({
               </select>
             </label>
           </div>
+          <p className="product-manager-note">
+            Feature up to 2 products to show them first in “More from this Creator” on product pages.
+            {" "}{featuredProductCount}/2 currently featured.
+          </p>
           {filteredProducts.length ? (
             <section className="product-list" aria-label="Your products">
               {filteredProducts.map((product) => (
@@ -1201,6 +1242,26 @@ export function ProductManager({
                   </span>
                 </div>
                 <div className="product-list-actions">
+                  <AsyncActionButton
+                    type="button"
+                    className="dashboard-small-button"
+                    onClick={() => void toggleFeatured(product)}
+                    disabled={
+                      busy ||
+                      storefrontStatus === "deletion_pending" ||
+                      (!product.isFeatured && featuredProductCount >= 2)
+                    }
+                    pending={busyAction === "feature"}
+                    pendingLabel={product.isFeatured ? "Unfeaturing..." : "Featuring..."}
+                    aria-pressed={product.isFeatured}
+                  >
+                    <Star
+                      size={15}
+                      aria-hidden="true"
+                      fill={product.isFeatured ? "currentColor" : "none"}
+                    />
+                    <span>{product.isFeatured ? "Featured" : "Feature"}</span>
+                  </AsyncActionButton>
                   <button type="button" className="dashboard-small-button" onClick={() => startEdit(product)} disabled={busy}>
                     <Edit3 size={15} aria-hidden="true" /><span>Edit</span>
                   </button>

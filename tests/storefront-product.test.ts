@@ -5,6 +5,7 @@ import { getPublishedStorefront, getPublishedStorefrontProduct } from "@/lib/sto
 const productId = "95ab1e94-38c3-4f4f-a20d-fc2f9192b33e";
 const productRow = {
   id: productId,
+  slug: "digital-marketing-guide",
   name: "Digital Marketing Guide",
   description: "A practical creator guide.",
   category: "Education",
@@ -12,6 +13,7 @@ const productRow = {
   product_type: "digital",
   is_free: false,
   price_paise: 29900,
+  is_featured: false,
   cover_image_path: "creator/cover.webp",
   file_name: "guide.pdf",
   file_size: "2048",
@@ -20,6 +22,7 @@ const productRow = {
 
 function makeSupabase(options: {
   product?: Record<string, unknown> | null;
+  products?: Record<string, unknown>[];
   storefront?: boolean;
   profileImagePath?: string | null;
 } = {}) {
@@ -58,9 +61,18 @@ function makeSupabase(options: {
             filters.has("id") &&
             filters.get("id") !== row.id
           ) return { data: null, error: null };
+          if (
+            table === "published_storefront_products" &&
+            row &&
+            filters.has("slug") &&
+            filters.get("slug") !== row.slug
+          ) return { data: null, error: null };
           return { data: row, error: null };
         }),
-        order: vi.fn(async () => ({ data: [], error: null })),
+        order: vi.fn(async () => ({
+          data: table === "published_storefront_products" ? options.products ?? [] : [],
+          error: null,
+        })),
       };
       return builder;
     }),
@@ -89,6 +101,17 @@ describe("published storefront profile image URLs", () => {
     expect(storageBuckets).toContain("storefront-assets");
     expect(storageBuckets).not.toContain("creator-avatars");
   });
+
+  it("includes featured status for each published storefront product", async () => {
+    const featuredProduct = { ...productRow, is_featured: true };
+    const { client } = makeSupabase({ products: [featuredProduct] });
+
+    const result = await getPublishedStorefront(client as never, "test-creator");
+
+    expect(result?.products).toMatchObject([
+      { id: productId, isFeatured: true },
+    ]);
+  });
 });
 
 describe("published storefront product lookup", () => {
@@ -99,7 +122,9 @@ describe("published storefront product lookup", () => {
     expect(result?.storefront.store_name).toBe("Test Creator");
     expect(result?.product).toMatchObject({
       id: productId,
+      slug: "digital-marketing-guide",
       pricePaise: 29900,
+      isFeatured: false,
       subcategory: "Learning Resources",
       fileName: "guide.pdf",
       fileSize: 2048,
@@ -145,6 +170,21 @@ describe("published storefront product lookup", () => {
     );
   });
 
+  it("loads a published product by its title-derived slug", async () => {
+    const { client } = makeSupabase();
+
+    const result = await getPublishedStorefrontProduct(
+      client as never,
+      "test-creator",
+      "digital-marketing-guide",
+    );
+
+    expect(result?.product).toMatchObject({
+      id: productId,
+      slug: "digital-marketing-guide",
+    });
+  });
+
   it("does not return unpublished products or products from unpublished stores", async () => {
     const hiddenProduct = makeSupabase({ product: null });
     expect(
@@ -182,7 +222,7 @@ describe("published storefront product lookup", () => {
 
   it("rejects malformed product identifiers before querying Supabase", async () => {
     const { client } = makeSupabase();
-    expect(await getPublishedStorefrontProduct(client as never, "test-creator", "not-a-uuid")).toBeNull();
+    expect(await getPublishedStorefrontProduct(client as never, "test-creator", "not_a_slug")).toBeNull();
     expect(client.from).not.toHaveBeenCalled();
   });
 });

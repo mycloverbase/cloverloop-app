@@ -99,6 +99,7 @@ const sampleProducts: CreatorStorefrontProduct[] = [
   storefrontId: "preview-store",
   coverImagePath: "preview",
   isActive: isActive as boolean,
+  isFeatured: id === "p2" || id === "p3",
   fileName: "product.pdf",
   fileSize: 4_200_000,
   fileMimeType: "application/pdf",

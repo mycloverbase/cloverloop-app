@@ -22,6 +22,7 @@ export type StorefrontProductCard = {
 
 export type StorefrontProductDisplay = {
   id: string;
+  slug?: string;
   name: string;
   description: string;
   category: string;
@@ -35,7 +36,12 @@ export type StorefrontProductDisplay = {
   media: ProductMedia[];
 };
 
-export type PublishedStorefrontProduct = StorefrontProductDisplay & {
+export type PublishedStorefrontProductDisplay = StorefrontProductDisplay & {
+  slug: string;
+  isFeatured: boolean;
+};
+
+export type PublishedStorefrontProduct = PublishedStorefrontProductDisplay & {
   fileName: string | null;
   fileSize: number | null;
   fileMimeType: string | null;
@@ -45,6 +51,7 @@ export type CreatorStorefrontProduct = StorefrontProductDisplay & {
   storefrontId: string;
   coverImagePath: string | null;
   isActive: boolean;
+  isFeatured: boolean;
   fileName: string | null;
   fileSize: number | null;
   fileMimeType: string | null;
@@ -110,7 +117,7 @@ export type StorefrontDisplay = StorefrontRecord & {
 export type PublicStorefrontDisplay = PublicStorefront & {
   profileImageUrl: string | null;
   bannerImageUrl: string | null;
-  products: StorefrontProductDisplay[];
+  products: PublishedStorefrontProductDisplay[];
   customization: StorefrontCustomization & {
     products: (StorefrontCustomization["products"][number] & { coverImageUrl: string | null })[];
   };

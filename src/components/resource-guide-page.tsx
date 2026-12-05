@@ -8,7 +8,7 @@ import type { ResourceArticle, ResourceGuideContent, ResourceGuideScreenshot, Re
 import { canonical, PRODUCTION_URL } from "@/lib/site";
 
 const SETUP_VIDEO_ID = "";
-const BUYER_VIDEO_ID = "";
+const BUYER_VIDEO_ID = "zwK4Tv35nfw";
 
 function getStepId(title: string) {
   const slug = title

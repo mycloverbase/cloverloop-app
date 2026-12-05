@@ -152,7 +152,7 @@ export default function HomePage() {
           <div className="page-width">
             <div className="section-heading">
               <span className="eyebrow">Getting started</span>
-              <h2 id="home-store-setup-title">How to set up your store</h2>
+              <h2 id="home-store-setup-title">How it works</h2>
               <p>Watch the walkthrough to see how to get your CloverLoop storefront ready.</p>
             </div>
             <HomeStoreSetupVideo />

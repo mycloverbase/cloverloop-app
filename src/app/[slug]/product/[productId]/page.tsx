@@ -1,6 +1,6 @@
 import { cache } from "react";
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { FreeProductClaim } from "@/components/storefront/free-product-claim";
 import { PaidProductCheckout } from "@/components/storefront/paid-product-checkout";
 import { ProductDetailView } from "@/components/storefront/product-detail-view";
@@ -18,13 +18,14 @@ import {
 import { isRazorpayPurchaseEmailDeliveryConfigured } from "@/lib/razorpay/purchase-email";
 import { PRODUCTION_URL } from "@/lib/site";
 import { getPublishedProductReviews } from "@/lib/reviews/public";
+import { selectMoreFromCreatorProducts } from "@/lib/storefront/related-products";
 
 type RouteParams = { slug: string; productId: string };
 
-const loadPublishedProduct = cache(async (username: string, productId: string) => {
+const loadPublishedProduct = cache(async (username: string, productIdOrSlug: string) => {
   const supabase = createSupabasePublicClient();
   return supabase
-    ? getPublishedStorefrontProduct(supabase, username, productId)
+    ? getPublishedStorefrontProduct(supabase, username, productIdOrSlug)
     : null;
 });
 
@@ -37,14 +38,14 @@ export async function generateMetadata({
 }: {
   params: Promise<RouteParams>;
 }): Promise<Metadata> {
-  const { slug, productId } = await params;
-  const result = await loadPublishedProduct(slug, productId);
+  const { slug, productId: productIdOrSlug } = await params;
+  const result = await loadPublishedProduct(slug, productIdOrSlug);
   if (!result) return { robots: { index: false, follow: false } };
 
   const { product, storefront } = result;
   const description = product.description.replace(/\s+/g, " ").trim().slice(0, 155) ||
     `${product.name}, a digital product from ${storefront.store_name}.`;
-  const canonical = `${PRODUCTION_URL}/${encodeURIComponent(storefront.username)}/product/${product.id}`;
+  const canonical = `${PRODUCTION_URL}/${encodeURIComponent(storefront.username)}/product/${encodeURIComponent(product.slug)}`;
   const image = product.coverImageUrl
     ? new URL(product.coverImageUrl, PRODUCTION_URL).toString()
     : null;
@@ -77,11 +78,15 @@ export default async function PublishedProductPage({
 }: {
   params: Promise<RouteParams>;
 }) {
-  const { slug, productId } = await params;
-  const result = await loadPublishedProduct(slug, productId);
+  const { slug, productId: productIdOrSlug } = await params;
+  const result = await loadPublishedProduct(slug, productIdOrSlug);
   if (!result) notFound();
 
   const { product, storefront } = result;
+  const productUrl = `/${encodeURIComponent(storefront.username)}/product/${encodeURIComponent(product.slug)}`;
+  if (productIdOrSlug !== product.slug) permanentRedirect(productUrl);
+
+  const relatedProducts = selectMoreFromCreatorProducts(storefront.products, product);
   const supabase = createSupabasePublicClient();
   const [creatorPaymentStatus, reviews, bundleOffers] = await Promise.all([
     product.isFree
@@ -92,7 +97,6 @@ export default async function PublishedProductPage({
       : Promise.resolve({ summary: null, reviews: [] }),
     product.isFree ? Promise.resolve([]) : getPublishedBundleOffers(supabase, storefront.username),
   ]);
-  const productUrl = `/${encodeURIComponent(storefront.username)}/product/${product.id}`;
   const storeUrl = `/${encodeURIComponent(storefront.username)}`;
   const supportEmail = process.env.NEXT_PUBLIC_SUPPORT_EMAIL?.trim() || null;
   const offer = {
@@ -128,6 +132,7 @@ export default async function PublishedProductPage({
     <ProductDetailView
       storefront={storefront}
       product={product}
+      relatedProducts={relatedProducts}
       contactEmail={storefront.customization.publicEmail || supportEmail || "info@cloverloop.in"}
       reviews={reviews}
       commerce={{

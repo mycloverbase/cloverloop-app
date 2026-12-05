@@ -128,6 +128,9 @@ function productErrorMessage(error: { code?: string; message?: string }): string
   if (message.includes("Invalid product media")) {
     return "Product media is invalid. Add up to 4 images and one supported video URL.";
   }
+  if (message.includes("Featured product limit reached")) {
+    return "You can feature up to 2 products at a time.";
+  }
   if (message.includes("Invalid product image")) {
     return "One of these images does not belong to your storefront. Refresh and upload it again.";
   }
@@ -208,7 +211,10 @@ async function revalidateStorefront(
     console.error("Could not load the product storefront URL for revalidation.", error);
     return;
   }
-  if (typeof data?.username === "string") revalidatePath(`/${data.username}`);
+  if (typeof data?.username === "string") {
+    revalidatePath(`/${data.username}`);
+    revalidatePath(`/${data.username}/product/[productId]`, "page");
+  }
 }
 
 export async function createProductDraftAction(
@@ -439,4 +445,31 @@ export async function setProductCompareAtPriceAction(
     return { ok: false, message: "The original price could not be saved. Please try again." };
   }
   return { ok: true, message: "Original price saved." };
+}
+
+export async function setProductFeaturedAction(
+  productId: string,
+  isFeatured: boolean,
+): Promise<ProductActionResult> {
+  if (!isUuid(productId)) return { ok: false, message: "Choose a valid product before featuring it." };
+  if (typeof isFeatured !== "boolean") {
+    return { ok: false, message: "Choose a valid featured product setting." };
+  }
+  const auth = await getProductAuth();
+  if (!auth.ok) return auth.result;
+  const { data, error } = await auth.supabase.rpc("set_storefront_product_featured", {
+    requested_product_id: productId,
+    requested_is_featured: isFeatured,
+  });
+  if (error) return { ok: false, message: productErrorMessage(error) };
+  if (!isUuid(data)) {
+    console.error("The featured product action returned an invalid storefront ID.");
+    return { ok: false, message: "The featured product setting could not be saved. Please try again." };
+  }
+  await revalidateStorefront(auth.supabase, data);
+  revalidatePath("/dashboard/products");
+  return {
+    ok: true,
+    message: isFeatured ? "Product featured on your product pages." : "Product removed from featured products.",
+  };
 }

@@ -14,7 +14,7 @@ export function HomeStoreSetupVideo() {
         {isPlaying ? (
           <iframe
             src={`https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&playsinline=1&rel=0`}
-            title="How to set up your CloverLoop store"
+            title="How it works for your CloverLoop store"
             referrerPolicy="strict-origin-when-cross-origin"
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
             allowFullScreen
@@ -23,7 +23,7 @@ export function HomeStoreSetupVideo() {
           <button
             className="home-store-setup-preview"
             type="button"
-            aria-label="Play the How to set up your store video"
+            aria-label="Play the How it works video"
             onClick={() => setIsPlaying(true)}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}

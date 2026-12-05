@@ -111,7 +111,7 @@ export default async function MarketplacePage({
         }),
       }
     : null;
-  const categoryFilter = result.ok && result.value.categories.length > 0 ? (
+  const categoryFilter = result.ok ? (
     <MarketplaceCategoryFilter
       filters={filters}
       categories={result.value.categories}
@@ -166,16 +166,6 @@ export default async function MarketplacePage({
           </>
         ) : (
           <>
-            <div className="marketplace-results-heading">
-              <div>
-                <span className="eyebrow">Explore the catalogue</span>
-                <h2>Products from independent creators</h2>
-              </div>
-              <p>
-                {result.value.total.toLocaleString("en-IN")}{" "}
-                {result.value.total === 1 ? "product" : "products"}
-              </p>
-            </div>
             {categoryFilter}
             <div className="marketplace-product-grid" aria-busy="false">
               {result.value.products.map((product) => (
@@ -183,10 +173,7 @@ export default async function MarketplacePage({
                   key={product.id}
                   product={toStorefrontProduct(product)}
                   storefrontUsername={product.storefrontUsername}
-                  marketplaceCreator={{
-                    storeName: product.storefrontName,
-                    profileImageUrl: product.profileImageUrl,
-                  }}
+                  marketplace
                 />
               ))}
             </div>

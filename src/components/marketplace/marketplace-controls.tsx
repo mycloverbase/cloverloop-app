@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronDown, Search, SlidersHorizontal } from "lucide-react";
+import { Search } from "lucide-react";
 import { track } from "@/lib/analytics";
 import {
   marketplaceHref,
@@ -112,62 +112,6 @@ export function MarketplaceControls({
         </button>
       </form>
 
-      <div className="marketplace-filter-row">
-        <details className="marketplace-filter-menu">
-          <summary className="marketplace-filter-trigger">
-            <SlidersHorizontal size={17} aria-hidden="true" />
-            <span>Filter</span>
-            <ChevronDown className="marketplace-filter-chevron" size={16} aria-hidden="true" />
-          </summary>
-          <div className="marketplace-filter-popover">
-            <label>
-              <span>Product type</span>
-              <select
-                value={filters.productType}
-                onChange={(event) => {
-                  const value = event.target.value as MarketplaceFilters["productType"];
-                  applyFilters({ productType: value }, { name: "type", value });
-                }}
-              >
-                <option value="all">All types</option>
-                <option value="digital">Digital Product</option>
-                <option value="course">Courses</option>
-              </select>
-            </label>
-
-            <label>
-              <span>Price range</span>
-              <select
-                value={filters.price}
-                onChange={(event) => {
-                  const value = event.target.value as MarketplaceFilters["price"];
-                  applyFilters({ price: value }, { name: "price", value });
-                }}
-              >
-                <option value="all">All prices</option>
-                <option value="free">Free</option>
-                <option value="paid">Paid</option>
-              </select>
-            </label>
-          </div>
-        </details>
-
-        <label className="marketplace-sort-control">
-          <span>Sort by</span>
-          <select
-            value={filters.sort}
-            onChange={(event) => {
-              const value = event.target.value as MarketplaceFilters["sort"];
-              applyFilters({ sort: value }, { name: "sort", value });
-            }}
-          >
-            <option value="recent">Recently added</option>
-            <option value="price_low">Price: low to high</option>
-            <option value="price_high">Price: high to low</option>
-            <option value="alphabetical">Alphabetical</option>
-          </select>
-        </label>
-      </div>
       <span className="marketplace-controls-status" role="status" aria-live="polite">
         {isPending ? "Updating products..." : ""}
       </span>

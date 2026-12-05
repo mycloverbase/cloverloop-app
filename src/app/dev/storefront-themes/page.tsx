@@ -194,6 +194,7 @@ export default async function StorefrontThemePreviewPage({
       <ProductDetailView
         storefront={store}
         product={{ ...product, fileName: "sketch-daily.pdf", fileSize: 8_400_000, fileMimeType: "application/pdf" }}
+        relatedProducts={productList.filter((item) => item.id !== product.id).slice(0, 4)}
         contactEmail="hello@example.com"
         reviews={reviews}
         commerce={commerce}

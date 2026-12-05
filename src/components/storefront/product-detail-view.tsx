@@ -12,6 +12,7 @@ import { AddToCartButton } from "@/components/cart/add-to-cart-button";
 import { StorefrontCart } from "@/components/cart/storefront-cart";
 import { StorefrontBundleBanner } from "@/components/storefront/storefront-bundle-banner";
 import { ProductMediaGallery } from "@/components/storefront/product-media-gallery";
+import { StorefrontProductCard } from "@/components/storefront/storefront-product-card";
 import { discountPercent, formatInr } from "@/lib/cart/cart";
 import "@/components/cart/cart.css";
 import { ProductRatingBadge, ProductReviews, type ProductReviewData } from "@/components/reviews/product-reviews";
@@ -53,12 +54,14 @@ export function ProductDetailView({
   product,
   purchase,
   contactEmail,
+  relatedProducts,
   head,
   reviews,
   commerce,
 }: {
   storefront: Omit<StorefrontView, "products">;
   product: ProductDetailProduct;
+  relatedProducts: StorefrontProductDisplay[];
   purchase: ReactNode;
   contactEmail: string;
   head?: ReactNode;
@@ -185,13 +188,27 @@ export function ProductDetailView({
               </a>
             </aside>
           </div>
+          {relatedProducts.length ? (
+            <section className="product-detail-related" aria-labelledby="product-detail-related-title">
+              <h2 id="product-detail-related-title">More from this Creator</h2>
+              <div className="storefront-product-grid">
+                {relatedProducts.map((relatedProduct) => (
+                  <StorefrontProductCard
+                    key={relatedProduct.id}
+                    product={relatedProduct}
+                    storefrontUsername={storefront.username}
+                  />
+                ))}
+              </div>
+            </section>
+          ) : null}
           <div className="product-detail-explore">
             <Link
               className="product-detail-explore-link"
-              href={`/marketplace?exclude=${encodeURIComponent(storefront.username)}`}
+              href="/marketplace"
             >
               <Compass size={18} aria-hidden="true" />
-              <span>Explore Products from Other Creators</span>
+              <span>Explore All Products</span>
             </Link>
           </div>
         </section>
